@@ -1,0 +1,225 @@
+import { defineStore } from 'pinia'
+import { ref, computed } from 'vue'
+
+export const usePointsStore = defineStore('points', () => {
+  const pointRules = ref([])
+  const dailyRecords = ref([])
+  const specialDays = ref([])
+
+  // ---- Helpers ----
+  function getId() {
+    return Date.now().toString(36) + Math.random().toString(36).slice(2, 7)
+  }
+
+  function isWeekend(dateStr) {
+    const d = new Date(dateStr)
+    const day = d.getDay()
+    return day === 0 || day === 6
+  }
+
+  function getDayMultiplier(dateStr) {
+    const manual = specialDays.value.find((s) => s.date === dateStr)
+    if (manual) return manual.multiplier
+    if (isWeekend(dateStr)) return 1.5
+    return 1
+  }
+
+  // ---- Rules ----
+  function addRule(rule) {
+    pointRules.value.push({
+      id: getId(),
+      enabled: true,
+      createdAt: new Date().toISOString(),
+      ...rule,
+    })
+  }
+
+  function updateRule(id, data) {
+    const idx = pointRules.value.findIndex((r) => r.id === id)
+    if (idx !== -1) Object.assign(pointRules.value[idx], data)
+  }
+
+  function deleteRule(id) {
+    pointRules.value = pointRules.value.filter((r) => r.id !== id)
+  }
+
+  function getRuleById(id) {
+    return pointRules.value.find((r) => r.id === id)
+  }
+
+  // ---- Daily Records ----
+  function calcEarnedPoints(rule, record, multiplier) {
+    if (rule.unitType === 'per_task') {
+      return rule.points * (record.count || 1) * multiplier
+    } else {
+      const units = (record.durationMinutes || 0) / (rule.unitMinutes || 15)
+      return Number((rule.points * units * multiplier).toFixed(1))
+    }
+  }
+
+  function addRecord(record) {
+    const rule = getRuleById(record.ruleId)
+    if (!rule) return null
+
+    const multiplier = getDayMultiplier(record.date)
+    const earnedPoints = calcEarnedPoints(rule, record, multiplier)
+
+    const newRecord = {
+      id: getId(),
+      earnedPoints,
+      createdAt: new Date().toISOString(),
+      ...record,
+    }
+    dailyRecords.value.push(newRecord)
+    return newRecord
+  }
+
+  function updateRecord(id, data) {
+    const idx = dailyRecords.value.findIndex((r) => r.id === id)
+    if (idx === -1) return
+
+    const record = { ...dailyRecords.value[idx], ...data }
+    const rule = getRuleById(record.ruleId)
+    if (rule) {
+      const multiplier = getDayMultiplier(record.date)
+      record.earnedPoints = calcEarnedPoints(rule, record, multiplier)
+    }
+    dailyRecords.value[idx] = record
+  }
+
+  function deleteRecord(id) {
+    dailyRecords.value = dailyRecords.value.filter((r) => r.id !== id)
+  }
+
+  function getRecordsByDate(dateStr) {
+    return dailyRecords.value
+      .filter((r) => r.date === dateStr)
+      .map((r) => ({
+        ...r,
+        rule: getRuleById(r.ruleId),
+      }))
+      .filter((r) => r.rule)
+  }
+
+  // ---- Special Days ----
+  function addSpecialDay(sd) {
+    const existing = specialDays.value.findIndex((s) => s.date === sd.date)
+    if (existing !== -1) {
+      specialDays.value[existing] = { ...sd }
+    } else {
+      specialDays.value.push({ ...sd })
+    }
+  }
+
+  function deleteSpecialDay(date) {
+    specialDays.value = specialDays.value.filter((s) => s.date !== date)
+  }
+
+  // ---- Computed ----
+  const todayRecords = computed(() => {
+    const today = new Date().toISOString().slice(0, 10)
+    return getRecordsByDate(today)
+  })
+
+  const todayPoints = computed(() => {
+    return todayRecords.value.reduce((sum, r) => sum + r.earnedPoints, 0)
+  })
+
+  function getRecordsByDateRange(startDate, endDate) {
+    return dailyRecords.value
+      .filter((r) => r.date >= startDate && r.date <= endDate)
+      .map((r) => ({
+        ...r,
+        rule: getRuleById(r.ruleId),
+      }))
+      .filter((r) => r.rule)
+  }
+
+  function getDatePoints(dateStr) {
+    return dailyRecords.value
+      .filter((r) => r.date === dateStr)
+      .reduce((sum, r) => sum + r.earnedPoints, 0)
+  }
+
+  function getWeekDates() {
+    const dates = []
+    const now = new Date()
+    const dayOfWeek = now.getDay()
+    const monday = new Date(now)
+    monday.setDate(now.getDate() - ((dayOfWeek + 6) % 7))
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(monday)
+      d.setDate(monday.getDate() + i)
+      dates.push(d.toISOString().slice(0, 10))
+    }
+    return dates
+  }
+
+  const weekData = computed(() => {
+    const dates = getWeekDates()
+    return dates.map((d) => ({
+      date: d,
+      points: getDatePoints(d),
+      multiplier: getDayMultiplier(d),
+    }))
+  })
+
+  const weekTotal = computed(() => {
+    return weekData.value.reduce((sum, d) => sum + d.points, 0)
+  })
+
+  function getMonthData(year, month) {
+    const daysInMonth = new Date(year, month, 0).getDate()
+    const prefix = `${year}-${String(month).padStart(2, '0')}`
+    const records = dailyRecords.value.filter((r) => r.date.startsWith(prefix))
+    const totalPoints = records.reduce((sum, r) => sum + r.earnedPoints, 0)
+
+    const categoryPoints = {}
+    records.forEach((r) => {
+      const rule = getRuleById(r.ruleId)
+      if (rule) {
+        categoryPoints[rule.category] = (categoryPoints[rule.category] || 0) + r.earnedPoints
+      }
+    })
+
+    const daily = []
+    for (let d = 1; d <= daysInMonth; d++) {
+      const dateStr = `${prefix}-${String(d).padStart(2, '0')}`
+      daily.push({
+        date: dateStr,
+        points: getDatePoints(dateStr),
+      })
+    }
+
+    return { totalPoints, categoryPoints, daily }
+  }
+
+  return {
+    pointRules,
+    dailyRecords,
+    specialDays,
+    addRule,
+    updateRule,
+    deleteRule,
+    getRuleById,
+    addRecord,
+    updateRecord,
+    deleteRecord,
+    getRecordsByDate,
+    addSpecialDay,
+    deleteSpecialDay,
+    getDayMultiplier,
+    todayRecords,
+    todayPoints,
+    getRecordsByDateRange,
+    weekData,
+    weekTotal,
+    getMonthData,
+    getDatePoints,
+  }
+}, {
+  persist: {
+    key: 'toolbox_points',
+    storage: localStorage,
+  },
+})
