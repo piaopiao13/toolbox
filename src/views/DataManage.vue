@@ -42,6 +42,7 @@
 </template>
 
 <script setup>
+import { computed } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { usePointsStore } from '../stores/points'
 import { useDecisionsStore } from '../stores/decisions'
@@ -50,12 +51,12 @@ import { exportToJson, readJsonFile } from '../utils/export'
 const pointsStore = usePointsStore()
 const decisionsStore = useDecisionsStore()
 
-const stats = {
+const stats = computed(() => ({
   ruleCount: pointsStore.pointRules.length,
   recordCount: pointsStore.dailyRecords.length,
   specialDayCount: pointsStore.specialDays.length,
   decisionCount: decisionsStore.decisions.length,
-}
+}))
 
 function handleExport() {
   const data = {
