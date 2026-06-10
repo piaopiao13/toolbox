@@ -22,7 +22,7 @@
       </el-table-column>
       <el-table-column prop="category" label="分类" width="100">
         <template #default="{ row }">
-          <el-tag :type="categoryType(row.category)" size="small">{{ row.category || '未分类' }}</el-tag>
+          <el-tag :type="getTagType(row.category)" size="small">{{ row.category || '未分类' }}</el-tag>
         </template>
       </el-table-column>
       <el-table-column label="状态" width="80">
@@ -71,6 +71,7 @@
 import { ref, reactive } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { usePointsStore } from '../../stores/points'
+import { getTagType } from '../../utils/common'
 
 const pointsStore = usePointsStore()
 
@@ -87,11 +88,6 @@ const defaultForm = () => ({
 })
 
 const form = reactive(defaultForm())
-
-function categoryType(cat) {
-  const map = { 家务: 'warning', 学习: 'primary', 运动: 'success', 健康: 'danger', 工作: '' }
-  return map[cat] || 'info'
-}
 
 function openAdd() {
   isEdit.value = false

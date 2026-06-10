@@ -1,17 +1,14 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
+import { generateId } from '../utils/common'
 
 export const useDecisionsStore = defineStore('decisions', () => {
   const decisions = ref([])
 
-  function getId() {
-    return Date.now().toString(36) + Math.random().toString(36).slice(2, 7)
-  }
-
   // ---- Decision CRUD ----
   function addDecision(name, note = '') {
     const decision = {
-      id: getId(),
+      id: generateId(),
       name,
       note,
       dimensions: [],
@@ -39,7 +36,7 @@ export const useDecisionsStore = defineStore('decisions', () => {
     const d = decisions.value.find((dec) => dec.id === decisionId)
     if (!d) return
     const dim = {
-      id: getId(),
+      id: generateId(),
       name: '',
       weight: 5,
       maxScore: 5,
@@ -82,7 +79,7 @@ export const useDecisionsStore = defineStore('decisions', () => {
       scores[dim.id] = 0
     })
     d.options.push({
-      id: getId(),
+      id: generateId(),
       name: optionName,
       scores,
     })

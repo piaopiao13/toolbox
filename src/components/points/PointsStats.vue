@@ -114,7 +114,7 @@
         <el-table-column prop="name" label="规则" />
         <el-table-column prop="category" label="分类" width="100">
           <template #default="{ row }">
-            <el-tag size="small" :type="tagType(row.category)">{{ row.category || '未分类' }}</el-tag>
+            <el-tag size="small" :type="getTagType(row.category)">{{ row.category || '未分类' }}</el-tag>
           </template>
         </el-table-column>
         <el-table-column prop="points" label="总积分" width="80">
@@ -138,6 +138,7 @@ import {
   ArcElement, Filler,
 } from 'chart.js'
 import { usePointsStore } from '../../stores/points'
+import { getTagType } from '../../utils/common'
 
 ChartJS.register(Title, Tooltip, Legend, BarElement, CategoryScale, LinearScale, PointElement, LineElement, ArcElement, Filler)
 
@@ -291,9 +292,4 @@ const ruleRanking = computed(() => {
     .map((r) => ({ ...r, points: Number(r.points.toFixed(1)) }))
     .sort((a, b) => b.points - a.points)
 })
-
-function tagType(cat) {
-  const map = { 家务: 'warning', 学习: 'primary', 运动: 'success', 健康: 'danger', 工作: '' }
-  return map[cat] || 'info'
-}
 </script>

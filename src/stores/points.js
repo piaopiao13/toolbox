@@ -1,15 +1,11 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
+import { generateId } from '../utils/common'
 
 export const usePointsStore = defineStore('points', () => {
   const pointRules = ref([])
   const dailyRecords = ref([])
   const specialDays = ref([])
-
-  // ---- Helpers ----
-  function getId() {
-    return Date.now().toString(36) + Math.random().toString(36).slice(2, 7)
-  }
 
   function isWeekend(dateStr) {
     const d = new Date(dateStr)
@@ -27,7 +23,7 @@ export const usePointsStore = defineStore('points', () => {
   // ---- Rules ----
   function addRule(rule) {
     pointRules.value.push({
-      id: getId(),
+      id: generateId(),
       enabled: true,
       createdAt: new Date().toISOString(),
       ...rule,
@@ -65,7 +61,7 @@ export const usePointsStore = defineStore('points', () => {
     const earnedPoints = calcEarnedPoints(rule, record, multiplier)
 
     const newRecord = {
-      id: getId(),
+      id: generateId(),
       earnedPoints,
       createdAt: new Date().toISOString(),
       ...record,

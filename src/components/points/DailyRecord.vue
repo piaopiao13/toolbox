@@ -42,7 +42,7 @@
           <div style="display: flex; justify-content: space-between; align-items: center;">
             <div>
               <strong>{{ r.rule?.name }}</strong>
-              <el-tag size="small" style="margin-left: 8px;" :type="tagType(r.rule?.category)">
+              <el-tag size="small" style="margin-left: 8px;" :type="getTagType(r.rule?.category)">
                 {{ r.rule?.category }}
               </el-tag>
               <span style="margin-left: 12px; color: var(--el-text-color-secondary); font-size: 13px;">
@@ -100,6 +100,7 @@ import { ref, reactive, computed, watch } from 'vue'
 import { Delete, Plus } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import { usePointsStore } from '../../stores/points'
+import { getTagType } from '../../utils/common'
 
 const pointsStore = usePointsStore()
 
@@ -124,11 +125,6 @@ const selectedRule = computed(() => {
   if (!form.ruleId) return null
   return pointsStore.getRuleById(form.ruleId)
 })
-
-function tagType(category) {
-  const map = { 家务: 'warning', 学习: 'primary', 运动: 'success', 健康: 'danger', 工作: '' }
-  return map[category] || 'info'
-}
 
 function onRuleChange() {
   // reset fields when rule changes
