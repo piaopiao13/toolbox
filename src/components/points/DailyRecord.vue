@@ -98,7 +98,7 @@
 <script setup>
 import { ref, reactive, computed, watch } from 'vue'
 import { Delete, Plus } from '@element-plus/icons-vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { usePointsStore } from '../../stores/points'
 import { getTagType } from '../../utils/common'
 
@@ -153,7 +153,13 @@ function handleSave() {
 }
 
 function handleDelete(record) {
-  pointsStore.deleteRecord(record.id)
-  ElMessage.success('记录已删除')
+  ElMessageBox.confirm(
+    `确定删除"${record.rule?.name || '未知'}"的记录吗？`,
+    '确认删除',
+    { confirmButtonText: '删除', cancelButtonText: '取消', type: 'warning' }
+  ).then(() => {
+    pointsStore.deleteRecord(record.id)
+    ElMessage.success('记录已删除')
+  }).catch(() => {})
 }
 </script>
