@@ -4,3 +4,4 @@ dist
 data backup
 *.local
 .DS_Store
+reports/

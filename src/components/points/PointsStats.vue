@@ -187,7 +187,7 @@ const dailyPoints = computed(() => {
 const summary = computed(() => {
   const records = rangeRecords.value
   const days = dailyPoints.value.length || 1
-  const total = records.reduce((s, r) => s + r.earnedPoints, 0)
+  const total = Number(records.reduce((s, r) => s + r.earnedPoints, 0).toFixed(1))
   const maxDay = Math.max(...dailyPoints.value.map((d) => d.points), 0)
   return {
     totalPoints: total,
@@ -240,7 +240,7 @@ const categoryMap = computed(() => {
   rangeRecords.value.forEach((r) => {
     const cat = r.rule?.category || '未分类'
     if (!map[cat]) map[cat] = { points: 0, count: 0 }
-    map[cat].points += r.earnedPoints
+    map[cat].points = Number((map[cat].points + r.earnedPoints).toFixed(1))
     map[cat].count++
   })
   return map
@@ -284,7 +284,7 @@ const ruleRanking = computed(() => {
     if (!r.rule) return
     const id = r.rule.id
     if (!map[id]) map[id] = { name: r.rule.name, category: r.rule.category, points: 0, count: 0 }
-    map[id].points += r.earnedPoints
+    map[id].points = Number((map[id].points + r.earnedPoints).toFixed(1))
     map[id].count++
   })
   return Object.values(map)

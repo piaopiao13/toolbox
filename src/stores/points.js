@@ -50,7 +50,7 @@ export const usePointsStore = defineStore('points', () => {
   // ---- Daily Records ----
   function calcEarnedPoints(rule, record, multiplier) {
     if (rule.unitType === 'per_task') {
-      return rule.points * (record.count || 1) * multiplier
+      return Number((rule.points * (record.count || 1) * multiplier).toFixed(1))
     } else {
       const units = (record.durationMinutes || 0) / (rule.unitMinutes || 15)
       return Number((rule.points * units * multiplier).toFixed(1))
@@ -122,7 +122,7 @@ export const usePointsStore = defineStore('points', () => {
   })
 
   const todayPoints = computed(() => {
-    return todayRecords.value.reduce((sum, r) => sum + r.earnedPoints, 0)
+    return Number(todayRecords.value.reduce((sum, r) => sum + r.earnedPoints, 0).toFixed(1))
   })
 
   function getRecordsByDateRange(startDate, endDate) {
@@ -136,9 +136,10 @@ export const usePointsStore = defineStore('points', () => {
   }
 
   function getDatePoints(dateStr) {
-    return dailyRecords.value
+    return Number(dailyRecords.value
       .filter((r) => r.date === dateStr)
       .reduce((sum, r) => sum + r.earnedPoints, 0)
+      .toFixed(1))
   }
 
   function getWeekDates() {
@@ -165,20 +166,21 @@ export const usePointsStore = defineStore('points', () => {
   })
 
   const weekTotal = computed(() => {
-    return weekData.value.reduce((sum, d) => sum + d.points, 0)
+    return Number(weekData.value.reduce((sum, d) => sum + d.points, 0).toFixed(1))
   })
 
   function getMonthData(year, month) {
     const daysInMonth = new Date(year, month, 0).getDate()
     const prefix = `${year}-${String(month).padStart(2, '0')}`
     const records = dailyRecords.value.filter((r) => r.date.startsWith(prefix))
-    const totalPoints = records.reduce((sum, r) => sum + r.earnedPoints, 0)
+    const totalPoints = Number(records.reduce((sum, r) => sum + r.earnedPoints, 0).toFixed(1))
 
     const categoryPoints = {}
     records.forEach((r) => {
       const rule = getRuleById(r.ruleId)
       if (rule) {
-        categoryPoints[rule.category] = (categoryPoints[rule.category] || 0) + r.earnedPoints
+        const rawSum = (categoryPoints[rule.category] || 0) + r.earnedPoints
+        categoryPoints[rule.category] = Number(rawSum.toFixed(1))
       }
     })
 
