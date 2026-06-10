@@ -25,15 +25,24 @@
       style="margin-bottom: 16px;"
     />
 
-    <!-- Add button -->
-    <el-button type="primary" @click="openAdd" style="margin-bottom: 16px;">
-      <el-icon><Plus /></el-icon>添加记录
-    </el-button>
+    <!-- Add + Search -->
+    <div style="display: flex; gap: 12px; align-items: center; margin-bottom: 16px;">
+      <el-button type="primary" @click="openAdd">
+        <el-icon><Plus /></el-icon>添加记录
+      </el-button>
+      <el-input
+        v-model="searchKeyword"
+        placeholder="搜索规则名称、分类、备注..."
+        clearable
+        :prefix-icon="Search"
+        style="width: 280px;"
+      />
+    </div>
 
     <!-- Records list -->
-    <el-timeline v-if="records.length > 0">
+    <el-timeline v-if="filteredRecords.length > 0">
       <el-timeline-item
-        v-for="r in records"
+        v-for="r in filteredRecords"
         :key="r.id"
         :timestamp="r.createdAt ? new Date(r.createdAt).toLocaleTimeString() : ''"
         placement="top"
@@ -62,7 +71,8 @@
       </el-timeline-item>
     </el-timeline>
 
-    <el-empty v-else description="今天还没有记录，开始添加吧！" />
+    <el-empty v-else-if="records.length === 0" description="今天还没有记录，开始添加吧！" />
+    <el-empty v-else description="没有匹配的记录" :image-size="60" />
 
     <!-- Add dialog -->
     <el-dialog v-model="dialogVisible" title="添加记录" width="450px">
@@ -97,7 +107,7 @@
 
 <script setup>
 import { ref, reactive, computed, watch } from 'vue'
-import { Delete, Plus } from '@element-plus/icons-vue'
+import { Delete, Plus, Search } from '@element-plus/icons-vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { usePointsStore } from '../../stores/points'
 import { getTagType } from '../../utils/common'
@@ -106,6 +116,7 @@ const pointsStore = usePointsStore()
 
 const currentDate = ref(new Date().toISOString().slice(0, 10))
 const dialogVisible = ref(false)
+const searchKeyword = ref('')
 
 const defaultForm = () => ({
   ruleId: null,
@@ -117,6 +128,18 @@ const defaultForm = () => ({
 const form = reactive(defaultForm())
 
 const records = computed(() => pointsStore.getRecordsByDate(currentDate.value))
+
+const filteredRecords = computed(() => {
+  const kw = searchKeyword.value.trim().toLowerCase()
+  if (!kw) return records.value
+  return records.value.filter((r) => {
+    return (
+      r.rule?.name?.toLowerCase().includes(kw) ||
+      r.rule?.category?.toLowerCase().includes(kw) ||
+      r.note?.toLowerCase().includes(kw)
+    )
+  })
+})
 const dailyTotal = computed(() => Number(records.value.reduce((s, r) => s + r.earnedPoints, 0).toFixed(1)))
 const dayMultiplier = computed(() => pointsStore.getDayMultiplier(currentDate.value))
 
