@@ -116,7 +116,7 @@ const defaultForm = () => ({
 const form = reactive(defaultForm())
 
 const records = computed(() => pointsStore.getRecordsByDate(currentDate.value))
-const dailyTotal = computed(() => records.value.reduce((s, r) => s + r.earnedPoints, 0))
+const dailyTotal = computed(() => Number(records.value.reduce((s, r) => s + r.earnedPoints, 0).toFixed(1)))
 const dayMultiplier = computed(() => pointsStore.getDayMultiplier(currentDate.value))
 
 const enabledRules = computed(() => pointsStore.pointRules.filter((r) => r.enabled))
