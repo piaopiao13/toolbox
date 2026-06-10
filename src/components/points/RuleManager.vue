@@ -1,12 +1,14 @@
 <template>
   <div>
     <div class="flex-between mb-4">
-      <div style="display: flex; align-items: center; gap: 12px;">
-        <span style="font-size: 16px; font-weight: 600;">积分规则</span>
+      <div style="display: flex; align-items: center; gap: 12px">
+        <span style="font-size: 16px; font-weight: 600">积分规则</span>
         <template v-if="selectedRows.length > 0">
           <el-button size="small" type="success" @click="batchEnable">批量启用</el-button>
           <el-button size="small" type="warning" @click="batchDisable">批量禁用</el-button>
-          <el-button size="small" type="danger" @click="batchDelete">批量删除 ({{ selectedRows.length }})</el-button>
+          <el-button size="small" type="danger" @click="batchDelete"
+            >批量删除 ({{ selectedRows.length }})</el-button
+          >
         </template>
       </div>
       <el-button type="primary" @click="openAdd">
@@ -15,53 +17,61 @@
     </div>
 
     <div @dragover.prevent="onRuleDragOver" @drop="onRuleDrop">
-    <el-table
-      :data="pointsStore.sortedRules"
-      stripe
-      style="width: 100%"
-      @selection-change="onSelectionChange"
-    >
-      <el-table-column type="selection" width="50" />
-      <el-table-column prop="name" label="规则名称" min-width="120" />
-      <el-table-column label="积分值" width="80">
-        <template #default="{ row }">
-          <span class="points-positive">{{ row.points }}</span>
-        </template>
-      </el-table-column>
-      <el-table-column label="单位模式" width="160">
-        <template #default="{ row }">
-          <el-tag v-if="row.unitType === 'per_task'" type="info" size="small">按次</el-tag>
-          <el-tag v-else type="success" size="small">按时(每{{ row.unitMinutes }}分钟)</el-tag>
-        </template>
-      </el-table-column>
-      <el-table-column prop="category" label="分类" width="100">
-        <template #default="{ row }">
-          <el-tag :type="getTagType(row.category)" size="small">{{ row.category || '未分类' }}</el-tag>
-        </template>
-      </el-table-column>
-      <el-table-column label="状态" width="80">
-        <template #default="{ row }">
-          <el-switch v-model="row.enabled" size="small" />
-        </template>
-      </el-table-column>
-      <el-table-column width="36">
-        <template #default="{ $index }">
-          <span
-            draggable="true"
-            style="cursor: grab; color: var(--el-text-color-placeholder); font-size: 16px; user-select: none;"
-            title="拖拽排序"
-            @dragstart="onRuleDragStart($event, $index)"
-            @dragend="onRuleDragEnd"
-          >⠿</span>
-        </template>
-      </el-table-column>
-      <el-table-column label="操作" width="160" fixed="right">
-        <template #default="{ row }">
-          <el-button size="small" @click="openEdit(row)">编辑</el-button>
-          <el-button size="small" type="danger" @click="handleDelete(row)">删除</el-button>
-        </template>
-      </el-table-column>
-    </el-table>
+      <el-table
+        :data="pointsStore.sortedRules"
+        stripe
+        style="width: 100%"
+        @selection-change="onSelectionChange"
+      >
+        <el-table-column type="selection" width="50" />
+        <el-table-column prop="name" label="规则名称" min-width="120" />
+        <el-table-column label="积分值" width="80">
+          <template #default="{ row }">
+            <span class="points-positive">{{ row.points }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="单位模式" width="160">
+          <template #default="{ row }">
+            <el-tag v-if="row.unitType === 'per_task'" type="info" size="small">按次</el-tag>
+            <el-tag v-else type="success" size="small">按时(每{{ row.unitMinutes }}分钟)</el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column prop="category" label="分类" width="100">
+          <template #default="{ row }">
+            <el-tag :type="getTagType(row.category)" size="small">{{
+              row.category || '未分类'
+            }}</el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="状态" width="80">
+          <template #default="{ row }">
+            <el-switch v-model="row.enabled" size="small" />
+          </template>
+        </el-table-column>
+        <el-table-column width="36" class-name="drag-col">
+          <template #default="{ $index }">
+            <span
+              draggable="true"
+              style="
+                cursor: grab;
+                color: var(--el-text-color-placeholder);
+                font-size: 16px;
+                user-select: none;
+              "
+              title="拖拽排序"
+              @dragstart="onRuleDragStart($event, $index)"
+              @dragend="onRuleDragEnd"
+              >⠿</span
+            >
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" width="160" fixed="right">
+          <template #default="{ row }">
+            <el-button size="small" @click="openEdit(row)">编辑</el-button>
+            <el-button size="small" type="danger" @click="handleDelete(row)">删除</el-button>
+          </template>
+        </el-table-column>
+      </el-table>
     </div>
 
     <el-dialog v-model="dialogVisible" :title="isEdit ? '编辑规则' : '添加规则'" width="500px">
@@ -124,11 +134,13 @@ function batchDelete() {
   ElMessageBox.confirm(
     `确定删除选中的 ${selectedRows.value.length} 条规则吗？此操作不可撤销。`,
     '批量删除',
-    { confirmButtonText: '删除', cancelButtonText: '取消', type: 'warning' }
-  ).then(() => {
-    selectedRows.value.forEach((r) => pointsStore.deleteRule(r.id))
-    ElMessage.success(`已删除 ${selectedRows.value.length} 条规则`)
-  }).catch(() => {})
+    { confirmButtonText: '删除', cancelButtonText: '取消', type: 'warning' },
+  )
+    .then(() => {
+      selectedRows.value.forEach((r) => pointsStore.deleteRule(r.id))
+      ElMessage.success(`已删除 ${selectedRows.value.length} 条规则`)
+    })
+    .catch(() => {})
 }
 
 // ---- Rule drag reorder ----
@@ -224,9 +236,17 @@ function handleDelete(rule) {
     type: 'warning',
     confirmButtonText: '删除',
     cancelButtonText: '取消',
-  }).then(() => {
-    pointsStore.deleteRule(rule.id)
-    ElMessage.success('规则已删除')
-  }).catch(() => {})
+  })
+    .then(() => {
+      pointsStore.deleteRule(rule.id)
+      ElMessage.success('规则已删除')
+    })
+    .catch(() => {})
 }
 </script>
+
+<style scoped>
+:deep(.drag-col .cell) {
+  text-overflow: initial;
+}
+</style>
