@@ -54,6 +54,13 @@ describe('Decisions Store', () => {
       expect(d.options[0].scores[d.dimensions[0].id]).toBe(0)
     })
 
+    it('添加维度时为已有选项初始化 details 条目', () => {
+      const d = createDecision()
+      store.addOption(d.id, 'A')
+      store.addDimension(d.id, { name: '价格', weight: 5 })
+      expect(d.options[0].details[d.dimensions[0].id]).toBe('')
+    })
+
     it('更新维度', () => {
       const d = createDecision()
       store.addDimension(d.id, { name: '价格', weight: 5 })
@@ -91,6 +98,14 @@ describe('Decisions Store', () => {
       expect(d.options[0].scores).toEqual({ [d.dimensions[0].id]: 0 })
     })
 
+    it('添加选项时初始化 details 字段', () => {
+      const d = createDecision()
+      store.addDimension(d.id, { name: '价格', weight: 5 })
+      store.addOption(d.id, '手机A')
+      expect(d.options[0].details).toBeDefined()
+      expect(d.options[0].details[d.dimensions[0].id]).toBe('')
+    })
+
     it('更新选项名称', () => {
       const d = createDecision()
       store.addOption(d.id, '旧名称')
@@ -111,6 +126,38 @@ describe('Decisions Store', () => {
       store.addOption(d.id, 'B')
       store.reorderOptions(d.id, 0, 1)
       expect(d.options.map((o) => o.name)).toEqual(['B', 'A'])
+    })
+  })
+
+  describe('details', () => {
+    it('setDetail 设置选项的维度备注', () => {
+      const d = createDecision()
+      store.addDimension(d.id, { name: '价格', weight: 5 })
+      store.addOption(d.id, '手机A')
+      const dimId = d.dimensions[0].id
+      const optId = d.options[0].id
+      store.setDetail(d.id, optId, dimId, '¥3999')
+      expect(d.options[0].details[dimId]).toBe('¥3999')
+    })
+
+    it('setDetail 兼容无 details 字段的旧数据', () => {
+      const d = createDecision()
+      store.addDimension(d.id, { name: '价格', weight: 5 })
+      const dimId = d.dimensions[0].id
+      store.addOption(d.id, '旧手机')
+      d.options[0].details = undefined
+      store.setDetail(d.id, d.options[0].id, dimId, '旧型号')
+      expect(d.options[0].details[dimId]).toBe('旧型号')
+    })
+
+    it('删除维度时清理 details', () => {
+      const d = createDecision()
+      store.addDimension(d.id, { name: '价格', weight: 5 })
+      const dimId = d.dimensions[0].id
+      store.addOption(d.id, 'A')
+      store.setDetail(d.id, d.options[0].id, dimId, '¥3999')
+      store.removeDimension(d.id, dimId)
+      expect(d.options[0].details[dimId]).toBeUndefined()
     })
   })
 

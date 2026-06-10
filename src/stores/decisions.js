@@ -46,6 +46,10 @@ export const useDecisionsStore = defineStore('decisions', () => {
     d.dimensions.push(dim)
     d.options.forEach((opt) => {
       opt.scores[dim.id] = 0
+      if (!opt.details) {
+        opt.details = {}
+      }
+      opt.details[dim.id] = ''
     })
     d.updatedAt = new Date().toISOString()
   }
@@ -66,6 +70,9 @@ export const useDecisionsStore = defineStore('decisions', () => {
     d.dimensions = d.dimensions.filter((x) => x.id !== dimensionId)
     d.options.forEach((opt) => {
       delete opt.scores[dimensionId]
+      if (opt.details) {
+        delete opt.details[dimensionId]
+      }
     })
     d.updatedAt = new Date().toISOString()
   }
@@ -83,13 +90,16 @@ export const useDecisionsStore = defineStore('decisions', () => {
     const d = decisions.value.find((dec) => dec.id === decisionId)
     if (!d) return
     const scores = {}
+    const details = {}
     d.dimensions.forEach((dim) => {
       scores[dim.id] = 0
+      details[dim.id] = ''
     })
     d.options.push({
       id: generateId(),
       name: optionName,
       scores,
+      details,
     })
     d.updatedAt = new Date().toISOString()
   }
@@ -126,6 +136,20 @@ export const useDecisionsStore = defineStore('decisions', () => {
     const opt = d.options.find((o) => o.id === optionId)
     if (opt) {
       opt.scores[dimensionId] = Number(value) || 0
+      d.updatedAt = new Date().toISOString()
+    }
+  }
+
+  // ---- Detail ----
+  function setDetail(decisionId, optionId, dimensionId, value) {
+    const d = decisions.value.find((dec) => dec.id === decisionId)
+    if (!d) return
+    const opt = d.options.find((o) => o.id === optionId)
+    if (opt) {
+      if (!opt.details) {
+        opt.details = {}
+      }
+      opt.details[dimensionId] = value
       d.updatedAt = new Date().toISOString()
     }
   }
@@ -170,6 +194,7 @@ export const useDecisionsStore = defineStore('decisions', () => {
     removeOption,
     reorderOptions,
     setScore,
+    setDetail,
     getWeightedScores,
     getDecisionById,
   }

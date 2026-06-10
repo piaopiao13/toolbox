@@ -120,7 +120,7 @@
             v-for="dim in decision.dimensions"
             :key="dim.id"
             :label="dim.name || '未命名'"
-            :width="100"
+            :width="140"
           >
             <template #header>
               <div style="text-align: center;">
@@ -129,16 +129,25 @@
               </div>
             </template>
             <template #default="{ row }">
-              <el-input-number
-                v-model="row.scores[dim.id]"
-                size="small"
-                :min="0"
-                :max="dim.maxScore"
-                :step="0.5"
-                controls-position="right"
-                style="width: 80px;"
-                @change="store.setScore(decisionId, row.optionId, dim.id, row.scores[dim.id])"
-              />
+              <div style="display: flex; flex-direction: column; align-items: center; gap: 4px;">
+                <el-input-number
+                  v-model="row.scores[dim.id]"
+                  size="small"
+                  :min="0"
+                  :max="dim.maxScore"
+                  :step="0.5"
+                  controls-position="right"
+                  style="width: 80px;"
+                  @change="store.setScore(decisionId, row.optionId, dim.id, row.scores[dim.id])"
+                />
+                <el-input
+                  :model-value="row.details?.[dim.id] ?? ''"
+                  size="small"
+                  placeholder="备注"
+                  style="width: 110px;"
+                  @input="(val) => store.setDetail(decisionId, row.optionId, dim.id, val)"
+                />
+              </div>
             </template>
           </el-table-column>
           <el-table-column width="36">
@@ -318,6 +327,7 @@ const tableData = computed(() => {
       optionId: opt.id,
       optionName: opt.name,
       scores: { ...opt.scores },
+      details: opt.details || {},
       weightedScore: s ? s.score : 0,
       isHighest: s ? s.score === maxScore && maxScore > 0 : false,
     }
