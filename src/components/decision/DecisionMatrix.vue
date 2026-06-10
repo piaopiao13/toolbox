@@ -213,14 +213,8 @@ import { computed, ref, reactive } from 'vue'
 import { Plus, Delete } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import { Bar } from 'vue-chartjs'
-import {
-  Chart as ChartJS,
-  Title, Tooltip, Legend,
-  BarElement, CategoryScale, LinearScale,
-} from 'chart.js'
 import { useDecisionsStore } from '../../stores/decisions'
-
-ChartJS.register(Title, Tooltip, Legend, BarElement, CategoryScale, LinearScale)
+import '../../utils/chart'
 
 const props = defineProps({
   decisionId: { type: String, required: true },

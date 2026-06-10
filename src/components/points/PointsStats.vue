@@ -140,16 +140,9 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { Bar, Line, Pie } from 'vue-chartjs'
-import {
-  Chart as ChartJS,
-  Title, Tooltip, Legend,
-  BarElement, CategoryScale, LinearScale, PointElement, LineElement,
-  ArcElement, Filler,
-} from 'chart.js'
 import { usePointsStore } from '../../stores/points'
 import { getTagType } from '../../utils/common'
-
-ChartJS.register(Title, Tooltip, Legend, BarElement, CategoryScale, LinearScale, PointElement, LineElement, ArcElement, Filler)
+import '../../utils/chart'
 
 const pointsStore = usePointsStore()
 
