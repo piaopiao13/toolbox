@@ -1,13 +1,26 @@
 <template>
   <div>
     <div class="flex-between mb-4">
-      <span style="font-size: 16px; font-weight: 600;">积分规则</span>
+      <div style="display: flex; align-items: center; gap: 12px;">
+        <span style="font-size: 16px; font-weight: 600;">积分规则</span>
+        <template v-if="selectedRows.length > 0">
+          <el-button size="small" type="success" @click="batchEnable">批量启用</el-button>
+          <el-button size="small" type="warning" @click="batchDisable">批量禁用</el-button>
+          <el-button size="small" type="danger" @click="batchDelete">批量删除 ({{ selectedRows.length }})</el-button>
+        </template>
+      </div>
       <el-button type="primary" @click="openAdd">
         <el-icon><Plus /></el-icon>添加规则
       </el-button>
     </div>
 
-    <el-table :data="pointsStore.pointRules" stripe style="width: 100%">
+    <el-table
+      :data="pointsStore.pointRules"
+      stripe
+      style="width: 100%"
+      @selection-change="onSelectionChange"
+    >
+      <el-table-column type="selection" width="50" />
       <el-table-column prop="name" label="规则名称" min-width="120" />
       <el-table-column label="积分值" width="80">
         <template #default="{ row }">
@@ -78,6 +91,32 @@ const pointsStore = usePointsStore()
 const dialogVisible = ref(false)
 const isEdit = ref(false)
 const editId = ref(null)
+const selectedRows = ref([])
+
+function onSelectionChange(rows) {
+  selectedRows.value = rows
+}
+
+function batchEnable() {
+  selectedRows.value.forEach((r) => pointsStore.updateRule(r.id, { enabled: true }))
+  ElMessage.success(`已启用 ${selectedRows.value.length} 条规则`)
+}
+
+function batchDisable() {
+  selectedRows.value.forEach((r) => pointsStore.updateRule(r.id, { enabled: false }))
+  ElMessage.success(`已禁用 ${selectedRows.value.length} 条规则`)
+}
+
+function batchDelete() {
+  ElMessageBox.confirm(
+    `确定删除选中的 ${selectedRows.value.length} 条规则吗？此操作不可撤销。`,
+    '批量删除',
+    { confirmButtonText: '删除', cancelButtonText: '取消', type: 'warning' }
+  ).then(() => {
+    selectedRows.value.forEach((r) => pointsStore.deleteRule(r.id))
+    ElMessage.success(`已删除 ${selectedRows.value.length} 条规则`)
+  }).catch(() => {})
+}
 
 const defaultForm = () => ({
   name: '',
