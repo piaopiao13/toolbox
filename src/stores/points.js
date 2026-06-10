@@ -51,8 +51,14 @@ export const usePointsStore = defineStore('points', () => {
     return [...pointRules.value].sort((a, b) => (a.sortOrder ?? Infinity) - (b.sortOrder ?? Infinity))
   })
 
+  const ruleMap = computed(() => {
+    const map = new Map()
+    pointRules.value.forEach((r) => map.set(r.id, r))
+    return map
+  })
+
   function getRuleById(id) {
-    return pointRules.value.find((r) => r.id === id)
+    return ruleMap.value.get(id)
   }
 
   // ---- Daily Records ----
