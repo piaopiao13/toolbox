@@ -74,9 +74,27 @@ function handleExport() {
   ElMessage.success('数据导出成功')
 }
 
+const CURRENT_VERSION = 1
+
 async function handleImport(file) {
   try {
     const data = await readJsonFile(file)
+
+    // Version validation
+    if (data.version === undefined || data.version === null) {
+      ElMessage.error('数据文件缺少版本标识，无法导入')
+      return false
+    }
+    if (typeof data.version !== 'number') {
+      ElMessage.error('数据文件版本格式错误')
+      return false
+    }
+    if (data.version > CURRENT_VERSION) {
+      ElMessage.error(`数据文件版本 (v${data.version}) 高于当前支持版本 (v${CURRENT_VERSION})，请升级应用后再导入`)
+      return false
+    }
+    // Future: add migration logic here for older versions
+
     await ElMessageBox.confirm(
       '导入将覆盖当前所有数据，此操作不可撤销。是否继续？',
       '确认导入',
