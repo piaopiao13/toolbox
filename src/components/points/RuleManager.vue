@@ -14,8 +14,9 @@
       </el-button>
     </div>
 
+    <div @dragover.prevent="onRuleDragOver" @drop="onRuleDrop">
     <el-table
-      :data="pointsStore.pointRules"
+      :data="pointsStore.sortedRules"
       stripe
       style="width: 100%"
       @selection-change="onSelectionChange"
@@ -43,6 +44,17 @@
           <el-switch v-model="row.enabled" size="small" />
         </template>
       </el-table-column>
+      <el-table-column width="36">
+        <template #default="{ $index }">
+          <span
+            draggable="true"
+            style="cursor: grab; color: var(--el-text-color-placeholder); font-size: 16px; user-select: none;"
+            title="拖拽排序"
+            @dragstart="onRuleDragStart($event, $index)"
+            @dragend="onRuleDragEnd"
+          >⠿</span>
+        </template>
+      </el-table-column>
       <el-table-column label="操作" width="160" fixed="right">
         <template #default="{ row }">
           <el-button size="small" @click="openEdit(row)">编辑</el-button>
@@ -50,6 +62,7 @@
         </template>
       </el-table-column>
     </el-table>
+    </div>
 
     <el-dialog v-model="dialogVisible" :title="isEdit ? '编辑规则' : '添加规则'" width="500px">
       <el-form :model="form" label-width="90px">
@@ -116,6 +129,49 @@ function batchDelete() {
     selectedRows.value.forEach((r) => pointsStore.deleteRule(r.id))
     ElMessage.success(`已删除 ${selectedRows.value.length} 条规则`)
   }).catch(() => {})
+}
+
+// ---- Rule drag reorder ----
+const dragFromRuleIndex = ref(-1)
+const dragOverRuleRow = ref(null)
+
+function onRuleDragStart(e, index) {
+  dragFromRuleIndex.value = index
+  e.dataTransfer.effectAllowed = 'move'
+  e.dataTransfer.setData('text/plain', index)
+}
+
+function onRuleDragOver(e) {
+  const tr = e.target.closest('tr')
+  if (!tr || tr.parentElement.tagName !== 'TBODY') return
+  if (dragOverRuleRow.value && dragOverRuleRow.value !== tr) {
+    dragOverRuleRow.value.style.borderTop = ''
+  }
+  dragOverRuleRow.value = tr
+  tr.style.borderTop = '2px solid var(--el-color-primary)'
+}
+
+function onRuleDrop(e) {
+  if (dragOverRuleRow.value) {
+    dragOverRuleRow.value.style.borderTop = ''
+  }
+  const tr = e.target.closest('tr')
+  if (!tr) return
+  const rows = Array.from(tr.parentElement.querySelectorAll('tr'))
+  const toIndex = rows.indexOf(tr)
+  const from = dragFromRuleIndex.value
+  if (from < 0 || from === toIndex) return
+  pointsStore.reorderRules(from, toIndex)
+  dragFromRuleIndex.value = -1
+  dragOverRuleRow.value = null
+}
+
+function onRuleDragEnd() {
+  if (dragOverRuleRow.value) {
+    dragOverRuleRow.value.style.borderTop = ''
+  }
+  dragFromRuleIndex.value = -1
+  dragOverRuleRow.value = null
 }
 
 const defaultForm = () => ({

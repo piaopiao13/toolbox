@@ -93,17 +93,6 @@
           border stripe size="small" max-height="500"
           row-key="optionId"
         >
-          <el-table-column width="36" fixed>
-            <template #default="{ $index }">
-              <span
-                draggable="true"
-                style="cursor: grab; color: var(--el-text-color-placeholder); font-size: 16px; user-select: none;"
-                title="拖拽排序"
-                @dragstart="onOptDragStart($event, $index)"
-                @dragend="onOptDragEnd"
-              >⠿</span>
-            </template>
-          </el-table-column>
           <el-table-column label="选项" width="140" fixed>
             <template #header>
               <span style="font-weight: 600;">选项 / 维度</span>
@@ -150,6 +139,17 @@
                 style="width: 80px;"
                 @change="store.setScore(decisionId, row.optionId, dim.id, row.scores[dim.id])"
               />
+            </template>
+          </el-table-column>
+          <el-table-column width="36">
+            <template #default="{ $index }">
+              <span
+                draggable="true"
+                style="cursor: grab; color: var(--el-text-color-placeholder); font-size: 16px; user-select: none;"
+                title="拖拽排序"
+                @dragstart="onOptDragStart($event, $index)"
+                @dragend="onOptDragEnd"
+              >⠿</span>
             </template>
           </el-table-column>
           <el-table-column label="加权总分" width="120" fixed="right">

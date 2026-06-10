@@ -25,6 +25,7 @@ export const usePointsStore = defineStore('points', () => {
     pointRules.value.push({
       id: generateId(),
       enabled: true,
+      sortOrder: pointRules.value.length,
       createdAt: new Date().toISOString(),
       ...rule,
     })
@@ -38,6 +39,17 @@ export const usePointsStore = defineStore('points', () => {
   function deleteRule(id) {
     pointRules.value = pointRules.value.filter((r) => r.id !== id)
   }
+
+  function reorderRules(fromIndex, toIndex) {
+    const item = pointRules.value.splice(fromIndex, 1)[0]
+    pointRules.value.splice(toIndex, 0, item)
+    // Re-assign sortOrder to match new positions
+    pointRules.value.forEach((r, i) => { r.sortOrder = i })
+  }
+
+  const sortedRules = computed(() => {
+    return [...pointRules.value].sort((a, b) => (a.sortOrder ?? Infinity) - (b.sortOrder ?? Infinity))
+  })
 
   function getRuleById(id) {
     return pointRules.value.find((r) => r.id === id)
@@ -199,6 +211,8 @@ export const usePointsStore = defineStore('points', () => {
     addRule,
     updateRule,
     deleteRule,
+    reorderRules,
+    sortedRules,
     getRuleById,
     addRecord,
     updateRecord,

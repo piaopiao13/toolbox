@@ -143,7 +143,11 @@ const filteredRecords = computed(() => {
 const dailyTotal = computed(() => Number(records.value.reduce((s, r) => s + r.earnedPoints, 0).toFixed(1)))
 const dayMultiplier = computed(() => pointsStore.getDayMultiplier(currentDate.value))
 
-const enabledRules = computed(() => pointsStore.pointRules.filter((r) => r.enabled))
+const enabledRules = computed(() =>
+  pointsStore.pointRules
+    .filter((r) => r.enabled)
+    .sort((a, b) => (a.sortOrder ?? Infinity) - (b.sortOrder ?? Infinity))
+)
 const selectedRule = computed(() => {
   if (!form.ruleId) return null
   return pointsStore.getRuleById(form.ruleId)

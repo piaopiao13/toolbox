@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HTML5 Drag & Drop 拖拽排序 — 交互式教学</title>
+<style>
+  :root {
+    --c-bg: #f5f7fa;
+    --c-card: #ffffff;
+    --c-text: #2c3e50;
+    --c-muted: #909399;
+    --c-primary: #409EFF;
+    --c-success: #67C23A;
+    --c-danger: #F56C6C;
+    --c-warning: #E6A23C;
+    --c-border: #e4e7ed;
+    --c-shadow: 0 2px 12px rgba(0,0,0,0.08);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    background: var(--c-bg);
+    color: var(--c-text);
+    line-height: 1.7;
+    padding: 24px;
+    max-width: 960px;
+    margin: 0 auto;
+  }
+
+  h1 { font-size: 28px; text-align: center; margin-bottom: 8px; }
+  h2 { font-size: 20px; margin: 48px 0 16px; padding-bottom: 8px; border-bottom: 2px solid var(--c-primary); }
+  h3 { font-size: 16px; margin: 24px 0 12px; color: var(--c-primary); }
+
+  .card {
+    background: var(--c-card);
+    border-radius: 8px;
+    padding: 20px;
+    margin-bottom: 20px;
+    box-shadow: var(--c-shadow);
+  }
+  .card-header {
+    font-weight: 700;
+    font-size: 15px;
+    margin-bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* ── Event Flow Diagram ── */
+  .flow-diagram {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 0;
+    margin: 24px 0;
+    font-size: 13px;
+  }
+  .flow-node {
+    padding: 10px 16px;
+    border-radius: 6px;
+    text-align: center;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .flow-source { background: #ecf5ff; color: var(--c-primary); border: 2px solid var(--c-primary); }
+  .flow-target { background: #f0f9eb; color: var(--c-success); border: 2px solid var(--c-success); }
+  .flow-arrow {
+    font-size: 20px;
+    color: var(--c-muted);
+    margin: 0 8px;
+    font-weight: bold;
+  }
+  .flow-note {
+    font-size: 11px;
+    color: var(--c-muted);
+    font-weight: normal;
+    margin-top: 2px;
+  }
+
+  /* ── Card Demo ── */
+  .demo-cards {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    padding: 16px;
+    background: #f0f2f5;
+    border-radius: 8px;
+    min-height: 70px;
+  }
+  .demo-card {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    background: #fff;
+    border: 2px solid var(--c-border);
+    border-radius: 6px;
+    cursor: grab;
+    user-select: none;
+    transition: transform 0.15s, box-shadow 0.15s, border-color 0.15s;
+    font-size: 14px;
+  }
+  .demo-card:active { cursor: grabbing; }
+  .demo-card.drag-over {
+    transform: translateX(6px);
+    border-color: var(--c-primary);
+    box-shadow: 0 0 0 3px rgba(64,158,255,0.25);
+  }
+  .demo-card.dragging { opacity: 0.4; }
+  .demo-card .handle { color: var(--c-muted); font-size: 18px; }
+  .demo-card .delete-btn {
+    margin-left: auto;
+    width: 22px; height: 22px;
+    border: none; background: none;
+    cursor: pointer;
+    color: var(--c-muted);
+    font-size: 16px;
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .demo-card .delete-btn:hover { color: var(--c-danger); background: #fef0f0; }
+
+  /* ── Table Demo ── */
+  .demo-table-wrap {
+    border: 1px solid var(--c-border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  table.demo-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+  table.demo-table th {
+    background: #f5f7fa;
+    padding: 10px 14px;
+    text-align: left;
+    font-weight: 600;
+    border-bottom: 1px solid var(--c-border);
+  }
+  table.demo-table td {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--c-border);
+    transition: border-color 0.15s;
+  }
+  table.demo-table tr:last-child td { border-bottom: none; }
+  table.demo-table tbody tr { transition: background 0.15s; }
+  table.demo-table tbody tr:hover { background: #f5f7fa; }
+  table.demo-table .drag-handle {
+    cursor: grab;
+    color: var(--c-muted);
+    font-size: 18px;
+    user-select: none;
+    display: inline-block;
+    padding: 2px 6px;
+  }
+  table.demo-table .drag-handle:active { cursor: grabbing; }
+
+  /* ── Code Block ── */
+  .code-block {
+    background: #1e1e2e;
+    color: #cdd6f4;
+    border-radius: 8px;
+    padding: 16px;
+    font-family: 'Cascadia Code', 'Fira Code', 'JetBrains Mono', 'Consolas', monospace;
+    font-size: 13px;
+    line-height: 1.6;
+    overflow-x: auto;
+    white-space: pre;
+    tab-size: 2;
+    margin: 12px 0;
+  }
+  .code-block .kw  { color: #cba6f7; }
+  .code-block .fn  { color: #89b4fa; }
+  .code-block .str { color: #a6e3a1; }
+  .code-block .cm  { color: #6c7086; }
+  .code-block .num { color: #fab387; }
+
+  /* ── Lifecycle diagram ── */
+  .lifecycle {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+    margin: 20px 0;
+    text-align: center;
+    font-size: 13px;
+  }
+  .lifecycle-step {
+    padding: 12px 8px;
+    border-radius: 6px;
+    background: #f5f7fa;
+    border: 2px solid var(--c-border);
+  }
+  .lifecycle-step.active {
+    border-color: var(--c-primary);
+    background: #ecf5ff;
+    font-weight: 600;
+  }
+  .lifecycle-step .icon { font-size: 24px; display: block; margin-bottom: 4px; }
+  .lifecycle-connector {
+    display: flex; align-items: center; justify-content: center;
+    color: var(--c-muted); font-size: 20px; font-weight: bold;
+  }
+
+  /* ── Log panel ── */
+  .log-panel {
+    background: #1a1a2e;
+    color: #a6e3a1;
+    border-radius: 8px;
+    padding: 12px 16px;
+    font-family: 'Cascadia Code', 'Fira Code', monospace;
+    font-size: 12px;
+    max-height: 200px;
+    overflow-y: auto;
+    margin-top: 12px;
+  }
+  .log-panel .log-line { margin: 2px 0; }
+  .log-panel .log-event { color: #f9e2af; }
+  .log-panel .log-state { color: #89b4fa; }
+
+  /* ── Controls ── */
+  .btn {
+    padding: 8px 16px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 13px;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .btn-primary { background: var(--c-primary); color: #fff; }
+  .btn-warning { background: var(--c-warning); color: #fff; }
+  .btn-sm { padding: 4px 10px; font-size: 12px; }
+  .btn-group { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+
+  .tag {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: 500;
+  }
+  .tag-js  { background: #f7df1e20; color: #b68a00; }
+  .tag-css { background: #42b88320; color: #2d8a5e; }
+  .tag-vue { background: #42b88320; color: #2d8a5e; }
+  .tag-key { background: #ecf5ff; color: var(--c-primary); }
+
+  .flex-between {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .highlight-box {
+    border-left: 4px solid var(--c-primary);
+    background: #ecf5ff;
+    padding: 12px 16px;
+    border-radius: 0 6px 6px 0;
+    margin: 12px 0;
+    font-size: 14px;
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 768px) {
+    body { padding: 12px; }
+    .lifecycle { grid-template-columns: 1fr; }
+    .flow-diagram { flex-direction: column; }
+    .flow-arrow { transform: rotate(90deg); }
+    .demo-cards { flex-direction: column; }
+  }
+</style>
+</head>
+<body>
+
+<h1>🧭 HTML5 Drag & Drop 拖拽排序</h1>
+<p style="text-align:center;color:var(--c-muted);margin-bottom:32px;">
+  交互式教学 — 用在实际项目 <code>Utility Toolbox</code> 中
+</p>
+
+<!-- ────────────────────────────────────────────── -->
+<h2>一、三个核心事件</h2>
+
+<p>浏览器原生拖拽靠 3 个事件协作。把它们的关系想象成一次快递：</p>
+
+<div class="flow-diagram">
+  <div class="flow-node flow-source">
+    📦 dragstart<br><span class="flow-note">"我寄出包裹"</span>
+  </div>
+  <span class="flow-arrow">→</span>
+  <div class="flow-node flow-target">
+    🔄 dragover<br><span class="flow-note">"可以放这里吗？"<br>⚠️ 必须 preventDefault()</span>
+  </div>
+  <span class="flow-arrow">→</span>
+  <div class="flow-node flow-target">
+    📥 drop<br><span class="flow-note">"放这里！"</span>
+  </div>
+  <span class="flow-arrow">→</span>
+  <div class="flow-node" style="background:#fef0f0;border-color:var(--c-danger);color:var(--c-danger);">
+    🏁 dragend<br><span class="flow-note">"不管怎样都结束"</span>
+  </div>
+</div>
+
+<div class="highlight-box">
+  <strong>🔑 最关键的一行代码：</strong><br>
+  浏览器默认禁止在元素上 drop，所以 <code>dragover</code> 必须调用 <code>e.preventDefault()</code> 才能让 <code>drop</code> 事件触发。在 Vue 模板中就是 <code>@dragover.prevent</code>。
+</div>
+
+<!-- ────────────────────────────────────────────── -->
+<h2>二、方式一：卡片拖拽 <span class="tag tag-vue">DecisionMatrix 维度</span></h2>
+
+<p>当元素是自定义卡片（如 <code>&lt;el-card&gt;</code>），可以直接在模板中给每个元素绑定所有拖拽事件。</p>
+
+<h3>🔴 可交互演示</h3>
+
+<div class="card">
+  <div class="card-header">
+    <span>维度列表（试试拖拽 ⠿ 手柄）</span>
+    <button class="btn btn-warning btn-sm" onclick="resetCards()">重置</button>
+  </div>
+
+  <div class="demo-cards" id="cardContainer">
+    <!-- filled by JS -->
+  </div>
+
+  <div class="log-panel" id="cardLog">
+    <div class="log-line"><span class="log-event">[就绪]</span> 拖拽卡片观察事件触发顺序</div>
+  </div>
+</div>
+
+<h3>代码拆解</h3>
+
+<div class="code-block"><span class="cm">// ========== ① 模板：绑定 5 个事件 ==========</span>
+&lt;<span class="kw">el-card</span>
+  <span class="fn">draggable</span>=<span class="str">"true"</span>                          <span class="cm">← 让元素可拖拽</span>
+  <span class="fn">@dragstart</span>=<span class="str">"onDragStart($event, index)"</span>   <span class="cm">← 记录"我从哪来"</span>
+  <span class="fn">@dragover.prevent</span>=<span class="str">"onDragOver($event, index)"</span> <span class="cm">← .prevent 是关键！</span>
+  <span class="fn">@dragleave</span>=<span class="str">"onDragLeave"</span>                  <span class="cm">← 清理视觉状态</span>
+  <span class="fn">@drop</span>=<span class="str">"onDrop($event, index)"</span>            <span class="cm">← 执行排序</span>
+  <span class="fn">@dragend</span>=<span class="str">"onDragEnd"</span>                      <span class="cm">← 最终清理</span>
+  :class=<span class="str">"{ 'drag-over': hoverIndex === index }"</span> <span class="cm">← 视觉反馈</span>
+&gt;
+
+<span class="cm">// ========== ② 脚本：状态机 ==========</span>
+<span class="kw">const</span> dragFrom = <span class="fn">ref</span>(<span class="num">-1</span>)   <span class="cm">// 源位置 (-1 = 空闲)</span>
+<span class="kw">const</span> hoverIdx = <span class="fn">ref</span>(<span class="num">-1</span>)   <span class="cm">// 悬停位置 (-1 = 无)</span>
+
+<span class="kw">function</span> <span class="fn">onDragStart</span>(e, index) {
+  dragFrom.<span class="fn">value</span> = index               <span class="cm">// 记住起点</span>
+  e.dataTransfer.<span class="fn">setData</span>(<span class="str">'text/plain'</span>, index) <span class="cm">// Firefox 兼容</span>
+}
+
+<span class="kw">function</span> <span class="fn">onDragOver</span>(e, index) {
+  hoverIdx.<span class="fn">value</span> = index <span class="cm">// → 触发 CSS :class 高亮</span>
+}
+
+<span class="kw">function</span> <span class="fn">onDrop</span>(e, index) {
+  <span class="kw">if</span> (dragFrom.<span class="fn">value</span> !== index) {
+    <span class="cm">// splice(from, 1)[0] → 从旧位置取出</span>
+    <span class="cm">// splice(to, 0, item)  → 插入新位置</span>
+    <span class="fn">reorder</span>(dragFrom.<span class="fn">value</span>, index)
+  }
+}</div>
+
+<div class="highlight-box">
+  <strong>💡 为什么用 splice 两次？</strong><br>
+  <code>[A,B,C,D].splice(0,1)</code> → 返回 <code>[A]</code>，原数组变 <code>[B,C,D]</code><br>
+  <code>[B,C,D].splice(2,0,A)</code> → 原数组变 <code>[B,C,A,D]</code><br>
+  组合起来就是：从位置 0 取出 A，插入到位置 2 ✨
+</div>
+
+<!-- ────────────────────────────────────────────── -->
+<h2>三、方式二：表格行拖拽 <span class="tag tag-vue">RuleManager / DecisionMatrix 选项</span></h2>
+
+<p>表格的 <code>&lt;tr&gt;</code> 是 Element Plus 内部渲染的，我们<strong>无法在模板中直接给每行绑事件</strong>。解决方案：<strong>事件代理</strong>。</p>
+
+<div class="card" style="text-align:center;padding:16px;">
+<pre style="font-size:13px;line-height:1.8;">
+┌─ &lt;div <strong>@dragover @drop</strong>&gt; ────────┐  ← 父容器监听 drop 相关事件
+│  &lt;table&gt;                              │
+│    &lt;tr&gt;  ... &lt;td&gt;<strong>⠿</strong>&lt;/td&gt; &lt;/tr&gt;  ← 行尾手柄列发出 dragstart
+│    &lt;tr&gt;  ... &lt;td&gt;<strong>⠿</strong>&lt;/td&gt; &lt;/tr&gt;      事件从子元素冒泡到父容器
+│    &lt;tr&gt;  ... &lt;td&gt;<strong>⠿</strong>&lt;/td&gt; &lt;/tr&gt;     ↑
+│  &lt;/table&gt;                             ↑
+└────────────────────────────────────────┘
+</pre>
+</div>
+
+<h3>🔴 可交互演示</h3>
+
+<div class="card">
+  <div class="card-header">
+    <span>积分规则表格（拖 ⠿ 排序）</span>
+    <button class="btn btn-warning btn-sm" onclick="resetTable()">重置</button>
+  </div>
+
+  <div class="demo-table-wrap" id="tableDropZone">
+    <table class="demo-table">
+      <thead>
+        <tr><th>规则名称</th><th style="width:80px;">积分</th><th style="width:100px;">分类</th><th style="width:40px;"></th></tr>
+      </thead>
+      <tbody id="tableBody">
+        <!-- filled by JS -->
+      </tbody>
+    </table>
+  </div>
+
+  <div class="log-panel" id="tableLog">
+    <div class="log-line"><span class="log-event">[就绪]</span> 拖拽表格手柄观察事件代理</div>
+  </div>
+</div>
+
+<h3>关键代码：如何在 drop 时知道目标行索引？</h3>
+
+<div class="code-block"><span class="cm">// ========== 没有 $index 了，需要从 DOM 推算 ==========</span>
+<span class="kw">function</span> <span class="fn">onDrop</span>(e) {
+  <span class="kw">const</span> tr = e.target.<span class="fn">closest</span>(<span class="str">'tr'</span>)    <span class="cm">// 1️⃣ 从点击元素向上找最近的 &lt;tr&gt;</span>
+  <span class="kw">const</span> rows = <span class="fn">Array.from</span>(
+    tr.parentElement.<span class="fn">querySelectorAll</span>(<span class="str">'tr'</span>)  <span class="cm">// 2️⃣ 获取 tbody 下所有行</span>
+  )
+  <span class="kw">const</span> toIndex = rows.<span class="fn">indexOf</span>(tr)        <span class="cm">// 3️⃣ 该行在数组中的位置就是目标索引</span>
+  <span class="kw">const</span> from = dragFromIndex.<span class="fn">value</span>       <span class="cm">// 4️⃣ dragstart 时保存的源索引</span>
+
+  <span class="fn">reorder</span>(from, toIndex)                 <span class="cm">// 5️⃣ 执行排序</span>
+}
+
+<span class="cm">// ========== 视觉反馈：蓝色插入线 ==========</span>
+<span class="kw">function</span> <span class="fn">onDragOver</span>(e) {
+  <span class="kw">const</span> tr = e.target.<span class="fn">closest</span>(<span class="str">'tr'</span>)
+  tr.style.borderTop = <span class="str">'2px solid #409EFF'</span>  <span class="cm">// 画一条蓝线表示"将插入此处"</span>
+}</div>
+
+<div class="highlight-box">
+  <strong>🎯 事件代理的核心技巧：</strong><br>
+  <code>e.target.closest('tr')</code> — 不管鼠标落在 <code>&lt;td&gt;</code>、<code>&lt;span&gt;</code> 还是 <code>&lt;div&gt;</code>，都向上查找最近的 <code>&lt;tr&gt;</code>，从而定位目标行。
+</div>
+
+<!-- ────────────────────────────────────────────── -->
+<h2>四、完整生命周期</h2>
+
+<div class="card">
+  <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;">
+    <div style="flex:1;min-width:300px;">
+      <table style="width:100%;font-size:13px;border-collapse:collapse;">
+        <tr style="border-bottom:1px solid var(--c-border);">
+          <th style="text-align:left;padding:6px 8px;">步骤</th>
+          <th style="text-align:left;padding:6px 8px;">事件</th>
+          <th style="text-align:left;padding:6px 8px;">触发次数</th>
+          <th style="text-align:left;padding:6px 8px;">状态变化</th>
+        </tr>
+        <tr style="border-bottom:1px solid var(--c-border);">
+          <td style="padding:6px 8px;">1</td>
+          <td style="padding:6px 8px;"><span class="tag tag-key">dragstart</span></td>
+          <td style="padding:6px 8px;">1 次</td>
+          <td style="padding:6px 8px;font-size:12px;">dragFrom = 2<br>opacity: 0.4</td>
+        </tr>
+        <tr style="border-bottom:1px solid var(--c-border);">
+          <td style="padding:6px 8px;">2</td>
+          <td style="padding:6px 8px;"><span class="tag tag-key">dragover</span></td>
+          <td style="padding:6px 8px;">N 次 🔥</td>
+          <td style="padding:6px 8px;font-size:12px;">hoverIdx 持续更新<br>蓝色插入线移动</td>
+        </tr>
+        <tr style="border-bottom:1px solid var(--c-border);">
+          <td style="padding:6px 8px;">3</td>
+          <td style="padding:6px 8px;"><span class="tag tag-key">drop</span></td>
+          <td style="padding:6px 8px;">1 次</td>
+          <td style="padding:6px 8px;font-size:12px;">数组重排<br>Vue 自动重渲染</td>
+        </tr>
+        <tr>
+          <td style="padding:6px 8px;">4</td>
+          <td style="padding:6px 8px;"><span class="tag tag-key">dragend</span></td>
+          <td style="padding:6px 8px;">1 次</td>
+          <td style="padding:6px 8px;font-size:12px;">清理所有 ref<br>（即使拖到窗外也触发）</td>
+        </tr>
+      </table>
+    </div>
+    <div style="text-align:center;font-size:48px;color:var(--c-primary);">
+      ⚡<br><span style="font-size:12px;color:var(--c-muted);">dragover 触发<br>非常频繁<br>不要在里面做<br>复杂计算</span>
+    </div>
+  </div>
+</div>
+
+<!-- ────────────────────────────────────────────── -->
+<h2>五、两种方式的选择指南</h2>
+
+<div class="card">
+  <table style="width:100%;font-size:14px;border-collapse:collapse;">
+    <thead>
+      <tr style="border-bottom:2px solid var(--c-border);">
+        <th style="text-align:left;padding:8px;">场景</th>
+        <th style="text-align:left;padding:8px;">方案</th>
+        <th style="text-align:left;padding:8px;">为什么</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr style="border-bottom:1px solid var(--c-border);">
+        <td style="padding:8px;">自定义卡片/div</td>
+        <td style="padding:8px;"><span class="tag tag-vue">方式一</span> 模板直接绑定</td>
+        <td style="padding:8px;font-size:13px;">每个元素都在模板中，index 直接可用</td>
+      </tr>
+      <tr style="border-bottom:1px solid var(--c-border);">
+        <td style="padding:8px;">Element Plus 表格</td>
+        <td style="padding:8px;"><span class="tag tag-vue">方式二</span> 事件代理</td>
+        <td style="padding:8px;font-size:13px;">&lt;tr&gt; 由组件内部渲染，无法直接绑事件</td>
+      </tr>
+      <tr style="border-bottom:1px solid var(--c-border);">
+        <td style="padding:8px;">任意复杂嵌套列表</td>
+        <td style="padding:8px;">考虑 vuedraggable 库</td>
+        <td style="padding:8px;font-size:13px;">封装了 SortableJS，处理了移动端、无障碍等边缘情况</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- ────────────────────────────────────────────── -->
+<h2>六、项目中的实际应用</h2>
+
+<p>以下是本项目中用到拖拽排序的 3 个位置：</p>
+
+<table style="width:100%;font-size:13px;border-collapse:collapse;margin-top:12px;">
+  <tr style="border-bottom:2px solid var(--c-border);">
+    <th style="text-align:left;padding:8px;">文件</th>
+    <th style="text-align:left;padding:8px;">方式</th>
+    <th style="text-align:left;padding:8px;">元素</th>
+    <th style="text-align:left;padding:8px;">Store 方法</th>
+  </tr>
+  <tr style="border-bottom:1px solid var(--c-border);">
+    <td style="padding:8px;"><code>DecisionMatrix.vue</code></td>
+    <td style="padding:8px;"><span class="tag tag-vue">方式一</span></td>
+    <td style="padding:8px;font-size:12px;">维度卡片 (el-card)</td>
+    <td style="padding:8px;"><code>reorderDimensions(from, to)</code></td>
+  </tr>
+  <tr style="border-bottom:1px solid var(--c-border);">
+    <td style="padding:8px;"><code>DecisionMatrix.vue</code></td>
+    <td style="padding:8px;"><span class="tag tag-vue">方式二</span></td>
+    <td style="padding:8px;font-size:12px;">选项表格行</td>
+    <td style="padding:8px;"><code>reorderOptions(from, to)</code></td>
+  </tr>
+  <tr>
+    <td style="padding:8px;"><code>RuleManager.vue</code></td>
+    <td style="padding:8px;"><span class="tag tag-vue">方式二</span></td>
+    <td style="padding:8px;font-size:12px;">规则表格行</td>
+    <td style="padding:8px;"><code>reorderRules(from, to)</code></td>
+  </tr>
+</table>
+
+<!-- ────────────────────────────────────────────── -->
+<br>
+<p style="text-align:center;color:var(--c-muted);font-size:13px;margin:48px 0 24px;">
+  Utility Toolbox — HTML5 Drag & Drop 教学文档
+</p>
+
+
+<!-- ══════════════════════════════════════════════ -->
+<!-- JavaScript: 交互演示逻辑                         -->
+<!-- ══════════════════════════════════════════════ -->
+<script>
+// ==========================================
+// 共享工具
+// ==========================================
+function log(panelId, eventName, detail) {
+  const el = document.getElementById(panelId)
+  const time = new Date().toLocaleTimeString()
+  const line = document.createElement('div')
+  line.className = 'log-line'
+  line.innerHTML = `<span class="log-event">[${eventName}]</span> <span class="log-state">${detail}</span> <span style="color:#6c7086;font-size:10px;">${time}</span>`
+  el.insertBefore(line, el.firstChild)
+  // Keep max 20 lines
+  while (el.children.length > 20) el.removeChild(el.lastChild)
+}
+
+// ==========================================
+// 方式一：卡片拖拽演示
+// ==========================================
+const cardItems = [
+  { id: 'd1', name: '价格', weight: 5 },
+  { id: 'd2', name: '性能', weight: 4 },
+  { id: 'd3', name: '外观', weight: 3 },
+  { id: 'd4', name: '续航', weight: 2 },
+]
+
+let cardDragFrom = -1
+let cardHoverIdx = -1
+
+function renderCards() {
+  const container = document.getElementById('cardContainer')
+  container.innerHTML = cardItems.map((item, i) => `
+    <div class="demo-card"
+         draggable="true"
+         data-index="${i}"
+         id="card-${i}"
+         ondragstart="onCardDragStart(event, ${i})"
+         ondragover="onCardDragOver(event, ${i})"
+         ondragleave="onCardDragLeave(event)"
+         ondrop="onCardDrop(event, ${i})"
+         ondragend="onCardDragEnd(event)">
+      <span class="handle">⠿</span>
+      <span>${item.name}</span>
+      <span style="color:var(--c-muted);font-size:12px;">w=${item.weight}</span>
+      <button class="delete-btn" onclick="event.stopPropagation();deleteCard(${i})">✕</button>
+    </div>
+  `).join('')
+}
+
+function onCardDragStart(e, index) {
+  cardDragFrom = index
+  e.dataTransfer.effectAllowed = 'move'
+  e.dataTransfer.setData('text/plain', index)
+  document.getElementById(`card-${index}`).classList.add('dragging')
+  log('cardLog', 'dragstart', `从位置 [${index}] "${cardItems[index].name}" 开始拖拽`)
+}
+
+function onCardDragOver(e, index) {
+  e.preventDefault()
+  // clear previous
+  if (cardHoverIdx >= 0 && cardHoverIdx !== index) {
+    document.getElementById(`card-${cardHoverIdx}`)?.classList.remove('drag-over')
+  }
+  cardHoverIdx = index
+  document.getElementById(`card-${index}`).classList.add('drag-over')
+}
+
+function onCardDragLeave(e) {
+  // only if truly leaving the card (not entering a child)
+  if (e.currentTarget.contains(e.relatedTarget)) return
+  e.currentTarget.classList.remove('drag-over')
+}
+
+function onCardDrop(e, toIndex) {
+  e.preventDefault()
+  // clean previous hover
+  if (cardHoverIdx >= 0) {
+    document.getElementById(`card-${cardHoverIdx}`)?.classList.remove('drag-over')
+  }
+  if (cardDragFrom < 0 || cardDragFrom === toIndex) return
+
+  const item = cardItems.splice(cardDragFrom, 1)[0]
+  cardItems.splice(toIndex, 0, item)
+
+  log('cardLog', 'drop', `排序: "${item.name}" 从 [${cardDragFrom}] → [${toIndex}]`)
+  renderCards()
+  cardDragFrom = -1
+  cardHoverIdx = -1
+}
+
+function onCardDragEnd(e) {
+  document.querySelectorAll('.demo-card').forEach(el => {
+    el.classList.remove('dragging', 'drag-over')
+  })
+  cardHoverIdx = -1
+  // cardDragFrom reset here too in case user drops outside
+  if (cardDragFrom >= 0) {
+    log('cardLog', 'dragend', '拖拽结束（未放置在有效目标上）')
+    cardDragFrom = -1
+  } else {
+    log('cardLog', 'dragend', '拖拽完成，状态已清理')
+  }
+}
+
+function deleteCard(index) {
+  const name = cardItems[index].name
+  cardItems.splice(index, 1)
+  renderCards()
+  log('cardLog', '删除', `已删除 "${name}"`)
+}
+
+function resetCards() {
+  cardItems.splice(0, cardItems.length,
+    { id: 'd1', name: '价格', weight: 5 },
+    { id: 'd2', name: '性能', weight: 4 },
+    { id: 'd3', name: '外观', weight: 3 },
+    { id: 'd4', name: '续航', weight: 2 },
+  )
+  renderCards()
+  document.getElementById('cardLog').innerHTML =
+    '<div class="log-line"><span class="log-event">[就绪]</span> 拖拽卡片观察事件触发顺序</div>'
+}
+
+// ==========================================
+// 方式二：表格行拖拽演示
+// ==========================================
+const tableItems = [
+  { name: '整理房间', points: 1, category: '家务' },
+  { name: '做饭',     points: 3, category: '家务' },
+  { name: '上网课',   points: 1, category: '学习' },
+  { name: '跑步',     points: 2, category: '运动' },
+  { name: '阅读',     points: 1, category: '学习' },
+]
+
+let tableDragFrom = -1
+let tableDragOverRow = null
+
+function renderTable() {
+  const tbody = document.getElementById('tableBody')
+  tbody.innerHTML = tableItems.map((item, i) => `
+    <tr data-index="${i}">
+      <td>${item.name}</td>
+      <td><strong style="color:var(--c-success);">${item.points}</strong></td>
+      <td>${item.category}</td>
+      <td>
+        <span class="drag-handle"
+              draggable="true"
+              data-index="${i}"
+              ondragstart="onTableDragStart(event, ${i})"
+              ondragend="onTableDragEnd(event)">⠿</span>
+      </td>
+    </tr>
+  `).join('')
+}
+
+// These are bound on the container div
+document.getElementById('tableDropZone').addEventListener('dragover', function(e) {
+  e.preventDefault()
+  const tr = e.target.closest('tr')
+  if (!tr || tr.parentElement.tagName !== 'TBODY') return
+
+  // clear old highlight
+  if (tableDragOverRow && tableDragOverRow !== tr) {
+    tableDragOverRow.style.borderTop = ''
+  }
+  tableDragOverRow = tr
+  tr.style.borderTop = '2px solid #409EFF'
+})
+
+document.getElementById('tableDropZone').addEventListener('drop', function(e) {
+  e.preventDefault()
+  // clean highlight
+  if (tableDragOverRow) {
+    tableDragOverRow.style.borderTop = ''
+  }
+
+  const tr = e.target.closest('tr')
+  if (!tr) return
+
+  const rows = Array.from(tr.parentElement.querySelectorAll('tr'))
+  const toIndex = rows.indexOf(tr)
+  const from = tableDragFrom
+
+  if (from < 0 || from === toIndex) return
+
+  const item = tableItems.splice(from, 1)[0]
+  tableItems.splice(toIndex, 0, item)
+
+  log('tableLog', 'drop', `排序: "${item.name}" 从行 [${from}] → 行 [${toIndex}]`)
+  renderTable()
+  tableDragFrom = -1
+  tableDragOverRow = null
+})
+
+function onTableDragStart(e, index) {
+  tableDragFrom = index
+  e.dataTransfer.effectAllowed = 'move'
+  e.dataTransfer.setData('text/plain', index)
+  log('tableLog', 'dragstart', `从行 [${index}] "${tableItems[index].name}" 开始拖拽`)
+}
+
+function onTableDragEnd(e) {
+  if (tableDragOverRow) {
+    tableDragOverRow.style.borderTop = ''
+    tableDragOverRow = null
+  }
+  if (tableDragFrom >= 0) {
+    log('tableLog', 'dragend', '拖拽结束')
+    tableDragFrom = -1
+  }
+}
+
+function resetTable() {
+  tableItems.splice(0, tableItems.length,
+    { name: '整理房间', points: 1, category: '家务' },
+    { name: '做饭',     points: 3, category: '家务' },
+    { name: '上网课',   points: 1, category: '学习' },
+    { name: '跑步',     points: 2, category: '运动' },
+    { name: '阅读',     points: 1, category: '学习' },
+  )
+  renderTable()
+  document.getElementById('tableLog').innerHTML =
+    '<div class="log-line"><span class="log-event">[就绪]</span> 拖拽表格手柄观察事件代理</div>'
+}
+
+// ==========================================
+// Init
+// ==========================================
+renderCards()
+renderTable()
+</script>
+
+</body>
+</html>
