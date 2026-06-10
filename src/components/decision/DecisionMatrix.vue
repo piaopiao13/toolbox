@@ -9,6 +9,14 @@
               {{ decision.options.length }} 选项 · {{ decision.dimensions.length }} 维度
             </el-tag>
           </span>
+          <el-button
+            v-if="decision?.options.length && decision?.dimensions.length"
+            size="small"
+            type="success"
+            @click="handleExportCSV"
+          >
+            <el-icon><Download /></el-icon>导出 CSV
+          </el-button>
         </div>
       </template>
 
@@ -219,10 +227,11 @@
 
 <script setup>
 import { computed, ref, reactive } from 'vue'
-import { Plus, Delete } from '@element-plus/icons-vue'
+import { Plus, Delete, Download } from '@element-plus/icons-vue'
 import { ElMessage } from 'element-plus'
 import { Bar } from 'vue-chartjs'
 import { useDecisionsStore } from '../../stores/decisions'
+import { exportDecisionToCSV } from '../../utils/export'
 import '../../utils/chart'
 
 const props = defineProps({
@@ -369,6 +378,14 @@ function addOption() {
   }
   store.addOption(props.decisionId, newOptionName.value.trim())
   newOptionName.value = ''
+}
+
+function handleExportCSV() {
+  const d = decision.value
+  if (!d) return
+  const scores = store.getWeightedScores(props.decisionId)
+  exportDecisionToCSV(d, scores)
+  ElMessage.success('CSV 导出成功')
 }
 
 function handleAddDimension() {

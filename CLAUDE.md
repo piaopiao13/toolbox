@@ -55,7 +55,7 @@ src/
     ├── common.js               # Shared: getTagType(category), generateId()
     ├── common.test.js          # Shared utils tests (4 tests)
     ├── chart.js                # Chart.js unified registration entry point
-    └── export.js               # JSON download (Blob) and JSON file reader
+    └── export.js               # JSON backup download/reader + CSV decision export
 ```
 
 ## Key Design Decisions
@@ -70,7 +70,9 @@ src/
 ## Data Model Notes
 
 - `PointsRule.sortOrder` — numeric field for rule display order. New rules auto-increment; `reorderRules()` reassigns. Old data without this field falls back to end-of-list (via `?? Infinity`).
+- `Option.details` — `Record<dimensionId, string>` for per-dimension text notes (e.g., actual price). Old data without this field is handled via `opt.details || {}` guards throughout.
 - Import/export JSON has a `version` field (currently `1`). On import, version is validated — mismatched versions are rejected to prevent data corruption.
+- Decision CSV export (`exportDecisionToCSV` in `export.js`) — each dimension expands to 3 columns (weight, detail, score). Weights are repeated per row for Excel formula convenience. Output uses UTF-8 BOM for correct CJK display in Excel.
 
 ## Drag-and-Drop Pattern
 
