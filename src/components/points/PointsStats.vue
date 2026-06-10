@@ -20,6 +20,15 @@
       </div>
     </el-card>
 
+    <el-alert
+      v-if="!isRangeValid"
+      title="日期范围无效：开始日期不能晚于结束日期，请重新选择"
+      type="error"
+      :closable="false"
+      show-icon
+      style="margin-bottom: 16px;"
+    />
+
     <!-- Summary cards -->
     <el-row :gutter="16" style="margin-bottom: 20px;">
       <el-col :xs="12" :sm="6">
@@ -153,6 +162,12 @@ const monthEnd = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, 
 
 const dateRange = ref([monthStart, monthEnd])
 const trendType = ref('bar')
+
+const isRangeValid = computed(() => {
+  const [s, e] = dateRange.value
+  if (!s || !e) return true
+  return s <= e
+})
 
 // ---- Generate all dates in range ----
 function getDatesInRange(start, end) {
