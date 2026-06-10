@@ -6,6 +6,10 @@ import { ElementPlusResolver } from 'unplugin-vue-components/resolvers'
 
 export default defineConfig({
   base: '/toolbox/',
+  test: {
+    environment: 'happy-dom',
+    include: ['src/**/*.test.js'],
+  },
   plugins: [
     vue(),
     AutoImport({

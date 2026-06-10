@@ -7,7 +7,10 @@ const TAG_TYPE_MAP = {
 }
 
 export function getTagType(category) {
-  return TAG_TYPE_MAP[category] || 'info'
+  if (category && TAG_TYPE_MAP.hasOwnProperty(category)) {
+    return TAG_TYPE_MAP[category]
+  }
+  return TAG_TYPE_MAP[category] ?? 'info'
 }
 
 export function generateId() {
