@@ -70,6 +70,14 @@ export const useDecisionsStore = defineStore('decisions', () => {
     d.updatedAt = new Date().toISOString()
   }
 
+  function reorderDimensions(decisionId, fromIndex, toIndex) {
+    const d = decisions.value.find((dec) => dec.id === decisionId)
+    if (!d) return
+    const item = d.dimensions.splice(fromIndex, 1)[0]
+    d.dimensions.splice(toIndex, 0, item)
+    d.updatedAt = new Date().toISOString()
+  }
+
   // ---- Options ----
   function addOption(decisionId, optionName) {
     const d = decisions.value.find((dec) => dec.id === decisionId)
@@ -100,6 +108,14 @@ export const useDecisionsStore = defineStore('decisions', () => {
     const d = decisions.value.find((dec) => dec.id === decisionId)
     if (!d) return
     d.options = d.options.filter((o) => o.id !== optionId)
+    d.updatedAt = new Date().toISOString()
+  }
+
+  function reorderOptions(decisionId, fromIndex, toIndex) {
+    const d = decisions.value.find((dec) => dec.id === decisionId)
+    if (!d) return
+    const item = d.options.splice(fromIndex, 1)[0]
+    d.options.splice(toIndex, 0, item)
     d.updatedAt = new Date().toISOString()
   }
 
@@ -148,9 +164,11 @@ export const useDecisionsStore = defineStore('decisions', () => {
     addDimension,
     updateDimension,
     removeDimension,
+    reorderDimensions,
     addOption,
     updateOptionName,
     removeOption,
+    reorderOptions,
     setScore,
     getWeightedScores,
     getDecisionById,

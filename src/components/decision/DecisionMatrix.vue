@@ -22,13 +22,21 @@
 
       <div v-if="decision?.dimensions.length" style="display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px;">
         <el-card
-          v-for="dim in decision.dimensions"
+          v-for="(dim, dimIndex) in decision.dimensions"
           :key="dim.id"
           shadow="never"
           size="small"
-          style="padding: 4px 8px; background: var(--el-color-primary-light-9);"
+          draggable="true"
+          :class="['dim-card', { 'drag-over': dragOverDimIndex === dimIndex }]"
+          style="padding: 4px 8px; background: var(--el-color-primary-light-9); cursor: grab;"
+          @dragstart="onDimDragStart($event, dimIndex)"
+          @dragover.prevent="onDimDragOver($event, dimIndex)"
+          @dragleave="onDimDragLeave"
+          @drop="onDimDrop($event, dimIndex)"
+          @dragend="onDimDragEnd"
         >
           <div style="display: flex; align-items: center; gap: 4px; font-size: 13px;">
+            <span style="cursor: grab; color: var(--el-text-color-placeholder);" title="拖拽排序">⠿</span>
             <el-input
               v-model="dim.name"
               size="small"
@@ -75,7 +83,27 @@
 
       <!-- Matrix table -->
       <div v-if="decision?.options.length && decision?.dimensions.length">
-        <el-table :data="tableData" border stripe size="small" max-height="500">
+        <div
+          @dragover.prevent="onOptDragOver"
+          @drop="onOptDrop"
+        >
+        <el-table
+          ref="tableRef"
+          :data="tableData"
+          border stripe size="small" max-height="500"
+          row-key="optionId"
+        >
+          <el-table-column width="36" fixed>
+            <template #default="{ $index }">
+              <span
+                draggable="true"
+                style="cursor: grab; color: var(--el-text-color-placeholder); font-size: 16px; user-select: none;"
+                title="拖拽排序"
+                @dragstart="onOptDragStart($event, $index)"
+                @dragend="onOptDragEnd"
+              >⠿</span>
+            </template>
+          </el-table-column>
           <el-table-column label="选项" width="140" fixed>
             <template #header>
               <span style="font-weight: 600;">选项 / 维度</span>
@@ -138,6 +166,7 @@
             </template>
           </el-table-column>
         </el-table>
+        </div>
 
         <!-- Chart -->
         <div class="chart-container" style="margin-top: 24px;">
@@ -202,6 +231,83 @@ const store = useDecisionsStore()
 const showAddDimension = ref(false)
 const dimForm = reactive({ name: '', weight: 5, maxScore: 5 })
 const newOptionName = ref('')
+const tableRef = ref(null)
+
+// ---- Dimension drag state ----
+const dragFromDimIndex = ref(-1)
+const dragOverDimIndex = ref(-1)
+
+function onDimDragStart(e, index) {
+  dragFromDimIndex.value = index
+  e.dataTransfer.effectAllowed = 'move'
+  e.dataTransfer.setData('text/plain', index)
+}
+
+function onDimDragOver(e, index) {
+  dragOverDimIndex.value = index
+}
+
+function onDimDragLeave() {
+  dragOverDimIndex.value = -1
+}
+
+function onDimDrop(e, index) {
+  const from = dragFromDimIndex.value
+  dragOverDimIndex.value = -1
+  if (from < 0 || from === index) return
+  store.reorderDimensions(props.decisionId, from, index)
+  dragFromDimIndex.value = -1
+}
+
+function onDimDragEnd() {
+  dragFromDimIndex.value = -1
+  dragOverDimIndex.value = -1
+}
+
+// ---- Option drag state ----
+const dragFromOptIndex = ref(-1)
+const dragOverOptRow = ref(null)
+
+function onOptDragStart(e, index) {
+  dragFromOptIndex.value = index
+  e.dataTransfer.effectAllowed = 'move'
+  e.dataTransfer.setData('text/plain', index)
+}
+
+function onOptDragOver(e) {
+  const tr = e.target.closest('tr')
+  if (tr) {
+    // Remove highlight from previous row
+    if (dragOverOptRow.value && dragOverOptRow.value !== tr) {
+      dragOverOptRow.value.style.borderTop = ''
+    }
+    dragOverOptRow.value = tr
+    tr.style.borderTop = '2px solid var(--el-color-primary)'
+  }
+}
+
+function onOptDrop(e) {
+  if (dragOverOptRow.value) {
+    dragOverOptRow.value.style.borderTop = ''
+  }
+  const tr = e.target.closest('tr')
+  if (!tr) return
+  const rows = Array.from(tr.parentElement.querySelectorAll('tr'))
+  const toIndex = rows.indexOf(tr)
+  const from = dragFromOptIndex.value
+  if (from < 0 || from === toIndex) return
+  store.reorderOptions(props.decisionId, from, toIndex)
+  dragFromOptIndex.value = -1
+  dragOverOptRow.value = null
+}
+
+function onOptDragEnd() {
+  if (dragOverOptRow.value) {
+    dragOverOptRow.value.style.borderTop = ''
+  }
+  dragFromOptIndex.value = -1
+  dragOverOptRow.value = null
+}
 
 const decision = computed(() => store.getDecisionById(props.decisionId))
 
@@ -283,5 +389,13 @@ function handleAddDimension() {
 }
 .score-cell.is-highest {
   color: var(--el-color-success);
+}
+
+.dim-card {
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.dim-card.drag-over {
+  transform: translateX(4px);
+  box-shadow: 0 0 0 2px var(--el-color-primary);
 }
 </style>
