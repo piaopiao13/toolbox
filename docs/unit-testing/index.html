@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vitest 单元测试 — 交互式教学</title>
+<style>
+  :root {
+    --c-bg: #f5f7fa;
+    --c-card: #ffffff;
+    --c-text: #2c3e50;
+    --c-muted: #909399;
+    --c-primary: #409EFF;
+    --c-success: #67C23A;
+    --c-danger: #F56C6C;
+    --c-warning: #E6A23C;
+    --c-border: #e4e7ed;
+    --c-shadow: 0 2px 12px rgba(0,0,0,0.08);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    background: var(--c-bg);
+    color: var(--c-text);
+    line-height: 1.7;
+    padding: 24px;
+    max-width: 960px;
+    margin: 0 auto;
+  }
+
+  h1 { font-size: 28px; text-align: center; margin-bottom: 8px; }
+  h2 { font-size: 20px; margin: 48px 0 16px; padding-bottom: 8px; border-bottom: 2px solid var(--c-primary); }
+  h3 { font-size: 16px; margin: 24px 0 12px; color: var(--c-primary); }
+
+  .card {
+    background: var(--c-card);
+    border-radius: 8px;
+    padding: 20px;
+    margin-bottom: 20px;
+    box-shadow: var(--c-shadow);
+  }
+  .card-header {
+    font-weight: 700; font-size: 15px; margin-bottom: 12px;
+    display: flex; align-items: center; gap: 8px;
+  }
+
+  /* ── Code Block ── */
+  .code-block {
+    background: #1e1e2e;
+    color: #cdd6f4;
+    border-radius: 8px;
+    padding: 16px;
+    font-family: 'Cascadia Code', 'Fira Code', 'JetBrains Mono', 'Consolas', monospace;
+    font-size: 13px; line-height: 1.6;
+    overflow-x: auto;
+    white-space: pre; tab-size: 2;
+    margin: 12px 0;
+    position: relative;
+  }
+  .code-block .kw  { color: #cba6f7; }
+  .code-block .fn  { color: #89b4fa; }
+  .code-block .str { color: #a6e3a1; }
+  .code-block .cm  { color: #6c7086; }
+  .code-block .num { color: #fab387; }
+  .code-block .pass { color: #a6e3a1; }
+  .code-block .fail { color: #f38ba8; }
+  .code-block .line-highlight {
+    display: inline-block; width: 100%;
+    background: rgba(64,158,255,0.08);
+    border-left: 3px solid var(--c-primary);
+    padding-left: 8px; margin-left: -11px;
+  }
+
+  /* ── Interactive Test Runner ── */
+  .test-runner {
+    border: 1px solid var(--c-border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .test-toolbar {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 16px;
+    background: #f5f7fa;
+    border-bottom: 1px solid var(--c-border);
+  }
+  .test-output {
+    font-family: 'Cascadia Code', 'Fira Code', 'Consolas', monospace;
+    font-size: 13px;
+    padding: 16px;
+    min-height: 200px;
+    background: #1a1a2e;
+    color: #cdd6f4;
+    max-height: 400px;
+    overflow-y: auto;
+  }
+  .test-output .suite  { color: #89b4fa; font-weight: bold; }
+  .test-output .pass   { color: #a6e3a1; }
+  .test-output .fail   { color: #f38ba8; }
+  .test-output .dim    { color: #6c7086; }
+  .test-output .summary { color: #f9e2af; }
+
+  /* ── Buttons ── */
+  .btn {
+    padding: 8px 16px; border: none; border-radius: 6px;
+    cursor: pointer; font-size: 13px; font-weight: 500;
+    display: inline-flex; align-items: center; gap: 4px;
+  }
+  .btn-primary { background: var(--c-primary); color: #fff; }
+  .btn-success { background: var(--c-success); color: #fff; }
+  .btn-sm { padding: 4px 10px; font-size: 12px; }
+
+  /* ── Tags ── */
+  .tag {
+    display: inline-block; padding: 2px 8px; border-radius: 4px;
+    font-size: 12px; font-weight: 500;
+  }
+  .tag-pass { background: #67C23A20; color: #2d8a5e; }
+  .tag-fail { background: #F56C6C20; color: #c45656; }
+  .tag-vitest { background: #ecf5ff; color: var(--c-primary); }
+
+  .highlight-box {
+    border-left: 4px solid var(--c-primary);
+    background: #ecf5ff;
+    padding: 12px 16px;
+    border-radius: 0 6px 6px 0;
+    margin: 12px 0;
+    font-size: 14px;
+  }
+
+  /* ── Table ── */
+  .info-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .info-table th { background: #f5f7fa; padding: 8px 12px; text-align: left; border-bottom: 2px solid var(--c-border); }
+  .info-table td { padding: 8px 12px; border-bottom: 1px solid var(--c-border); }
+
+  /* ── Structure Diagram ── */
+  .structure {
+    background: #1e1e2e; color: #cdd6f4;
+    font-family: 'Cascadia Code', 'Fira Code', monospace;
+    font-size: 13px; line-height: 1.8;
+    padding: 16px; border-radius: 8px;
+    white-space: pre;
+  }
+  .structure .dir  { color: #89b4fa; }
+  .structure .file { color: #a6e3a1; }
+  .structure .cm   { color: #6c7086; }
+
+  /* ── Flow ── */
+  .flow-steps {
+    display: flex; gap: 12px; flex-wrap: wrap;
+    justify-content: center; margin: 16px 0;
+  }
+  .flow-step {
+    flex: 1; min-width: 120px; max-width: 200px;
+    padding: 16px; border-radius: 8px;
+    text-align: center; font-size: 13px;
+    background: #f5f7fa; border: 2px solid var(--c-border);
+  }
+  .flow-step .icon { font-size: 28px; display: block; margin-bottom: 6px; }
+  .flow-arrow { display: flex; align-items: center; font-size: 24px; color: var(--c-muted); }
+
+  /* ── Accordion ── */
+  .accordion { border: 1px solid var(--c-border); border-radius: 8px; overflow: hidden; }
+  .accordion-header {
+    padding: 12px 16px; background: #f5f7fa; cursor: pointer;
+    font-weight: 600; font-size: 14px;
+    display: flex; justify-content: space-between; align-items: center;
+    border-bottom: 1px solid var(--c-border);
+    user-select: none;
+  }
+  .accordion-header:hover { background: #ebedf0; }
+  .accordion-body { padding: 16px; display: none; }
+  .accordion-body.open { display: block; }
+  .accordion-header .arrow { transition: transform 0.2s; }
+  .accordion-header .arrow.open { transform: rotate(90deg); }
+
+  @media (max-width: 768px) {
+    body { padding: 12px; }
+    .flow-steps { flex-direction: column; }
+    .flow-arrow { transform: rotate(90deg); justify-content: center; }
+  }
+</style>
+</head>
+<body>
+
+<h1>🧪 Vitest 单元测试</h1>
+<p style="text-align:center;color:var(--c-muted);margin-bottom:32px;">
+  交互式教学 — 基于 <code>Utility Toolbox</code> 项目的 35 项实际测试
+</p>
+
+<!-- ═══════════════════════════════════════ -->
+<h2>一、为什么要写测试？</h2>
+
+<div class="flow-steps">
+  <div class="flow-step">
+    <span class="icon">🐛</span>
+    <strong>防止回归</strong><br>
+    <span style="font-size:11px;color:var(--c-muted);">改了 A，不会搞坏 B</span>
+  </div>
+  <div class="flow-arrow">→</div>
+  <div class="flow-step">
+    <span class="icon">📄</span>
+    <strong>即文档</strong><br>
+    <span style="font-size:11px;color:var(--c-muted);">测试描述预期行为</span>
+  </div>
+  <div class="flow-arrow">→</div>
+  <div class="flow-step">
+    <span class="icon">💡</span>
+    <strong>驱动设计</strong><br>
+    <span style="font-size:11px;color:var(--c-muted);">难测的代码 = 设计不好</span>
+  </div>
+  <div class="flow-arrow">→</div>
+  <div class="flow-step">
+    <span class="icon">⏩</span>
+    <strong>快速反馈</strong><br>
+    <span style="font-size:11px;color:var(--c-muted);">不用手动点点点验证</span>
+  </div>
+</div>
+
+<p>本项目选择了 <strong>Vitest</strong>，因为它和 Vite 共享配置和转换管道，零额外配置即可运行。</p>
+
+<!-- ═══════════════════════════════════════ -->
+<h2>二、测试结构解剖</h2>
+
+<h3>2.1 项目的测试文件布局</h3>
+
+<div class="structure">
+.<span class="dir">src/</span>
+├── <span class="dir">stores/</span>
+│   ├── points.js             <span class="cm">← 被测代码</span>
+│   ├── <span class="file">points.test.js</span>        <span class="cm">← 测试文件 (20 项)</span>
+│   ├── decisions.js
+│   └── <span class="file">decisions.test.js</span>     <span class="cm">← 测试文件 (11 项)</span>
+├── <span class="dir">utils/</span>
+│   ├── common.js
+│   └── <span class="file">common.test.js</span>        <span class="cm">← 测试文件 (4 项)</span>
+└── vite.config.js           <span class="cm">← test 配置入口</span>
+</div>
+
+<div class="highlight-box">
+  <strong>📌 命名约定：</strong><br>
+  <code>*.test.js</code> — Vitest 默认匹配模式（在 <code>vite.config.js</code> 中配置 <code>include: ['src/**/*.test.js']</code>）<br>
+  测试文件与被测文件放在同一目录下，方便查找。
+</div>
+
+<h3>2.2 Vite 配置（零额外配置）</h3>
+
+<div class="code-block"><span class="cm">// vite.config.js</span>
+<span class="kw">export default</span> <span class="fn">defineConfig</span>({
+  <span class="fn">base</span>: <span class="str">'/toolbox/'</span>,
+  <span class="fn">test</span>: {                           <span class="cm">// ← Vitest 配置，Vite 原生支持</span>
+    <span class="fn">environment</span>: <span class="str">'happy-dom'</span>,    <span class="cm">// 模拟浏览器 DOM</span>
+    <span class="fn">include</span>: [<span class="str">'src/**/*.test.js'</span>], <span class="cm">// 只跑 src 下的测试文件</span>
+  },
+  <span class="fn">plugins</span>: [<span class="fn">vue</span>()],
+})</div>
+
+<table class="info-table" style="margin-top:12px;">
+  <tr><th>配置项</th><th>作用</th><th>为什么选它</th></tr>
+  <tr><td><code>environment: 'happy-dom'</code></td><td>在 Node.js 中模拟浏览器环境</td><td>比 jsdom 更快，足够覆盖 DOM API</td></tr>
+  <tr><td><code>include</code></td><td>限定测试文件范围</td><td>避免扫到 node_modules 或 dist</td></tr>
+</table>
+
+<!-- ═══════════════════════════════════════ -->
+<h2>三、核心概念：describe / it / expect</h2>
+
+<p>Vitest 的三个基石，对应人类语言中的三层结构：</p>
+
+<div class="card">
+  <table class="info-table">
+    <tr><th>Vitest API</th><th>人类语言</th><th>职责</th></tr>
+    <tr>
+      <td><code>describe('模块名', () => {})</code></td>
+      <td>"关于 XXX 模块"</td>
+      <td><strong>分组</strong>：把相关的测试放在一起</td>
+    </tr>
+    <tr>
+      <td><code>it('应该做某事', () => {})</code></td>
+      <td>"它应该做某事"</td>
+      <td><strong>断言</strong>：描述一个具体的预期行为</td>
+    </tr>
+    <tr>
+      <td><code>expect(实际值).toBe(期望值)</code></td>
+      <td>"我期望 A 等于 B"</td>
+      <td><strong>匹配</strong>：验证结果是否符合预期</td>
+    </tr>
+  </table>
+</div>
+
+<h3>🔴 交互演示：运行测试</h3>
+
+<div class="card">
+  <div class="card-header">迷你测试运行器（点击按钮模拟）</div>
+  <div class="test-runner">
+    <div class="test-toolbar">
+      <button class="btn btn-primary btn-sm" onclick="runAllTests()">▶ 运行全部</button>
+      <button class="btn btn-sm" onclick="runOneTest()" style="background:#cba6f7;color:#fff;">▶ 运行失败的（看报错）</button>
+      <span style="margin-left:auto;font-size:12px;color:var(--c-muted);" id="testStatus">就绪</span>
+    </div>
+    <div class="test-output" id="testOutput">
+      <div><span class="dim">点击上方按钮运行测试...</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════ -->
+<h2>四、测试 Pinia Store（项目最难部分）</h2>
+
+<h3>4.1 挑战：Store 需要 Pinia 实例</h3>
+
+<p>Pinia store 不能直接 new，必须通过 <code>createPinia()</code> + <code>setActivePinia()</code> 激活。这是测试 Store 的第一个门槛。</p>
+
+<div class="code-block"><span class="cm">// ========== 每个测试之前的准备 ==========</span>
+<span class="kw">import</span> { describe, it, expect, <span class="fn">beforeEach</span> } <span class="kw">from</span> <span class="str">'vitest'</span>
+<span class="kw">import</span> { setActivePinia, createPinia } <span class="kw">from</span> <span class="str">'pinia'</span>
+<span class="kw">import</span> { usePointsStore } <span class="kw">from</span> <span class="str">'./points'</span>
+
+<span class="kw">let</span> store
+
+<span class="fn">beforeEach</span>(() => {                       <span class="cm">// ← 每个 it 运行前自动执行</span>
+  <span class="fn">setActivePinia</span>(<span class="fn">createPinia</span>())        <span class="cm">// 1. 创建 Pinia 实例</span>
+  store = <span class="fn">usePointsStore</span>()              <span class="cm">// 2. 获取一个全新的 store（隔离！）</span>
+})</div>
+
+<div class="highlight-box">
+  <strong>🔑 beforeEach 的意义：测试隔离</strong><br><br>
+  每个 <code>it()</code> 之前都执行一次 <code>beforeEach</code>，创建一个<b>全新的、空白的</b> store。<br>
+  这保证了测试 A 的数据不会污染测试 B：<br><br>
+  <code>it('添加规则'  ) → beforeEach → store 是空的 → 添加 1 条 → 验证有 1 条</code><br>
+  <code>it('删除规则'  ) → beforeEach → store 又是空的 → 添加再删除 → 验证 0 条</code><br>
+  <br>
+  <strong>没有 beforeEach →</strong> 第二个测试看到的是第一个测试残留的数据 → 测试互相影响 → 不可靠
+</div>
+
+<h3>4.2 实战：测试积分计算</h3>
+
+<div class="code-block"><span class="cm">// points.test.js — 最核心的测试</span>
+<span class="fn">describe</span>(<span class="str">'calcEarnedPoints (via addRecord)'</span>, () => {
+  <span class="fn">it</span>(<span class="str">'per_task 模式：积分 × 次数 × 倍率'</span>, () => {
+    <span class="cm">// Arrange: 准备数据</span>
+    store.<span class="fn">addRule</span>(<span class="fn">makeRule</span>({ name: <span class="str">'整理房间'</span>, points: <span class="num">1</span>, unitType: <span class="str">'per_task'</span> }))
+    <span class="kw">const</span> ruleId = store.pointRules[<span class="num">0</span>].id
+
+    <span class="cm">// Act: 执行操作</span>
+    <span class="kw">const</span> record = store.<span class="fn">addRecord</span>({ date: <span class="str">'2026-06-10'</span>, ruleId, count: <span class="num">3</span> })
+
+    <span class="cm">// Assert: 验证结果</span>
+    <span class="fn">expect</span>(record.earnedPoints).<span class="fn">toBe</span>(<span class="num">3</span>)  <span class="cm">// 1 × 3 × 1 = 3</span>
+  })
+
+  <span class="fn">it</span>(<span class="str">'per_time 模式：积分 × (分钟/单位) × 倍率'</span>, () => {
+    store.<span class="fn">addRule</span>(<span class="fn">makeRule</span>({ name: <span class="str">'上网课'</span>, points: <span class="num">1</span>, unitType: <span class="str">'per_time'</span>, unitMinutes: <span class="num">15</span> }))
+    <span class="kw">const</span> ruleId = store.pointRules[<span class="num">0</span>].id
+
+    <span class="kw">const</span> record = store.<span class="fn">addRecord</span>({ date: <span class="str">'2026-06-10'</span>, ruleId, durationMinutes: <span class="num">45</span> })
+
+    <span class="fn">expect</span>(record.earnedPoints).<span class="fn">toBe</span>(<span class="num">3</span>)  <span class="cm">// 1 × (45/15) × 1 = 3</span>
+  })
+
+  <span class="fn">it</span>(<span class="str">'浮点结果舍入到 1 位小数'</span>, () => {
+    store.<span class="fn">addRule</span>(<span class="fn">makeRule</span>({ name: <span class="str">'短时间'</span>, points: <span class="num">1</span>, unitType: <span class="str">'per_time'</span>, unitMinutes: <span class="num">15</span> }))
+    <span class="kw">const</span> ruleId = store.pointRules[<span class="num">0</span>].id
+
+    <span class="kw">const</span> record = store.<span class="fn">addRecord</span>({ date: <span class="str">'2026-06-10'</span>, ruleId, durationMinutes: <span class="num">10</span> })
+
+    <span class="fn">expect</span>(record.earnedPoints).<span class="fn">toBe</span>(<span class="num">0.7</span>)  <span class="cm">// 1 × (10/15) = 0.666... → toFixed(1) → 0.7</span>
+  })
+})</div>
+
+<h3>4.3 实战：测试决策加权总分</h3>
+
+<div class="code-block"><span class="cm">// 复现需求文档中的示例：</span>
+<span class="cm">// 手机A = 价格(4×5) + 性能(5×4) + 外观(3×3) + 续航(4×2) = 57 / 14 ≈ 4.07</span>
+<span class="fn">it</span>(<span class="str">'正确计算加权总分'</span>, () => {
+  <span class="kw">const</span> d = store.<span class="fn">addDecision</span>(<span class="str">'买手机'</span>)
+  <span class="cm">// 添加 4 个维度</span>
+  store.<span class="fn">addDimension</span>(d.id, { name: <span class="str">'价格'</span>, weight: <span class="num">5</span> })
+  store.<span class="fn">addDimension</span>(d.id, { name: <span class="str">'性能'</span>, weight: <span class="num">4</span> })
+  store.<span class="fn">addDimension</span>(d.id, { name: <span class="str">'外观'</span>, weight: <span class="num">3</span> })
+  store.<span class="fn">addDimension</span>(d.id, { name: <span class="str">'续航'</span>, weight: <span class="num">2</span> })
+
+  <span class="cm">// 添加手机A，打 4 个维度分</span>
+  store.<span class="fn">addOption</span>(d.id, <span class="str">'手机A'</span>)
+  <span class="kw">const</span> dims = d.dimensions
+  store.<span class="fn">setScore</span>(d.id, d.options[<span class="num">0</span>].id, dims[<span class="num">0</span>].id, <span class="num">4</span>)  <span class="cm">// 价格 4</span>
+  store.<span class="fn">setScore</span>(d.id, d.options[<span class="num">0</span>].id, dims[<span class="num">1</span>].id, <span class="num">5</span>)  <span class="cm">// 性能 5</span>
+  store.<span class="fn">setScore</span>(d.id, d.options[<span class="num">0</span>].id, dims[<span class="num">2</span>].id, <span class="num">3</span>)  <span class="cm">// 外观 3</span>
+  store.<span class="fn">setScore</span>(d.id, d.options[<span class="num">0</span>].id, dims[<span class="num">3</span>].id, <span class="num">4</span>)  <span class="cm">// 续航 4</span>
+
+  <span class="kw">const</span> scores = store.<span class="fn">getWeightedScores</span>(d.id)
+  <span class="fn">expect</span>(scores[<span class="num">0</span>].score).<span class="fn">toBe</span>(<span class="num">4.07</span>)  <span class="cm">// 与需求文档中的数字一致！</span>
+})</div>
+
+<div class="highlight-box">
+  <strong>💡 这就是测试即文档：</strong>上面的测试代码复现了需求文档中的决策计算示例，验证了公式的正确性。半年后任何人看这段测试，都能立刻理解加权总分的计算规则。
+</div>
+
+<!-- ═══════════════════════════════════════ -->
+<h2>五、测试工具函数（最简单）</h2>
+
+<p>纯函数测试不需要 Pinia setup，直接 import 即可：</p>
+
+<div class="code-block"><span class="cm">// common.test.js — 4 项测试，15ms 跑完</span>
+<span class="fn">describe</span>(<span class="str">'getTagType'</span>, () => {
+  <span class="fn">it</span>(<span class="str">'返回正确的标签类型'</span>, () => {
+    <span class="fn">expect</span>(<span class="fn">getTagType</span>(<span class="str">'家务'</span>)).<span class="fn">toBe</span>(<span class="str">'warning'</span>)
+    <span class="fn">expect</span>(<span class="fn">getTagType</span>(<span class="str">'学习'</span>)).<span class="fn">toBe</span>(<span class="str">'primary'</span>)
+    <span class="fn">expect</span>(<span class="fn">getTagType</span>(<span class="str">'运动'</span>)).<span class="fn">toBe</span>(<span class="str">'success'</span>)
+  })
+
+  <span class="fn">it</span>(<span class="str">'未知分类返回 info'</span>, () => {
+    <span class="fn">expect</span>(<span class="fn">getTagType</span>(<span class="str">'娱乐'</span>)).<span class="fn">toBe</span>(<span class="str">'info'</span>)
+    <span class="fn">expect</span>(<span class="fn">getTagType</span>(<span class="kw">undefined</span>)).<span class="fn">toBe</span>(<span class="str">'info'</span>)
+  })
+})
+
+<span class="fn">describe</span>(<span class="str">'generateId'</span>, () => {
+  <span class="fn">it</span>(<span class="str">'连续生成不重复'</span>, () => {
+    <span class="kw">const</span> ids = <span class="kw">new</span> <span class="fn">Set</span>(<span class="fn">Array.from</span>({ length: <span class="num">100</span> }, () => <span class="fn">generateId</span>()))
+    <span class="fn">expect</span>(ids.size).<span class="fn">toBe</span>(<span class="num">100</span>)  <span class="cm">// 生成 100 个 ID，用 Set 去重后应该有 100 个 → 全部唯一</span>
+  })
+})</div>
+
+<!-- ═══════════════════════════════════════ -->
+<h2>六、测试辅助模式：makeRule 工厂函数</h2>
+
+<div class="code-block"><span class="cm">// 在 points.test.js 顶部定义的辅助函数</span>
+<span class="kw">function</span> <span class="fn">makeRule</span>(overrides = {}) {
+  <span class="kw">return</span> {
+    <span class="fn">name</span>: <span class="str">'测试规则'</span>,
+    <span class="fn">points</span>: <span class="num">2</span>,
+    <span class="fn">unitType</span>: <span class="str">'per_task'</span>,
+    <span class="fn">category</span>: <span class="str">'学习'</span>,
+    ...overrides,               <span class="cm">// ← 只覆盖需要的字段</span>
+  }
+}
+
+<span class="cm">// 使用：</span>
+store.<span class="fn">addRule</span>(<span class="fn">makeRule</span>({ name: <span class="str">'跑步'</span>, points: <span class="num">5</span> }))  <span class="cm">// 只改 name 和 points</span>
+store.<span class="fn">addRule</span>(<span class="fn">makeRule</span>())                           <span class="cm">// 全部默认值</span></div>
+
+<div class="highlight-box">
+  <strong>🏭 工厂函数的优势：</strong><br>
+  - 减少重复代码：不用每个测试都写完整的 rule 对象<br>
+  - 明确意图：<code>makeRule({ unitType: 'per_time' })</code> 一眼就知道"我要一个按时计分的规则"
+  - 默认值安全：如果没有 factory，忘记写 <code>enabled: true</code> 可能被禁用从而查不到
+</div>
+
+<!-- ═══════════════════════════════════════ -->
+<h2>七、Arrange-Act-Assert（3A 模式）</h2>
+
+<p>每个测试应该按 3 步写：</p>
+
+<div class="card">
+  <table class="info-table">
+    <tr>
+      <th style="width:80px;">阶段</th>
+      <th>含义</th>
+      <th style="width:180px;">本项目中的例子</th>
+    </tr>
+    <tr>
+      <td><span class="tag tag-pass">Arrange</span></td>
+      <td><strong>准备</strong>：创建数据、设置状态</td>
+      <td><code>store.addRule(makeRule(...))</code></td>
+    </tr>
+    <tr>
+      <td><span class="tag tag-vitest">Act</span></td>
+      <td><strong>执行</strong>：调用被测试的函数</td>
+      <td><code>const record = store.addRecord(...)</code></td>
+    </tr>
+    <tr>
+      <td><span class="tag tag-fail">Assert</span></td>
+      <td><strong>断言</strong>：验证结果正确</td>
+      <td><code>expect(record.earnedPoints).toBe(3)</code></td>
+    </tr>
+  </table>
+</div>
+
+<div class="highlight-box">
+  <strong>🚫 反模式（不要这样写）：</strong><br>
+  在一个 <code>it</code> 里测试 5 个不相关的功能。一旦失败，不知道是哪一步出问题。<br><br>
+  <strong>✅ 好习惯：</strong><br>
+  一个 <code>it</code> 只测一件事。失败了直接定位。
+</div>
+
+<!-- ═══════════════════════════════════════ -->
+<h2>八、常见匹配器速查</h2>
+
+<div class="card">
+  <table class="info-table">
+    <tr><th>匹配器</th><th>用途</th><th>示例</th></tr>
+    <tr>
+      <td><code>.toBe(value)</code></td>
+      <td>严格相等（===），用于数字/字符串/布尔</td>
+      <td><code>expect(score).toBe(4.07)</code></td>
+    </tr>
+    <tr>
+      <td><code>.toEqual(obj)</code></td>
+      <td>深度相等，用于对象/数组</td>
+      <td><code>expect(dimensions).toEqual([])</code></td>
+    </tr>
+    <tr>
+      <td><code>.toBeTruthy()</code></td>
+      <td>值是真值（非 null/undefined/false/0/''）</td>
+      <td><code>expect(record.id).toBeTruthy()</code></td>
+    </tr>
+    <tr>
+      <td><code>.toHaveLength(n)</code></td>
+      <td>数组/字符串长度</td>
+      <td><code>expect(store.decisions).toHaveLength(1)</code></td>
+    </tr>
+    <tr>
+      <td><code>.toBeUndefined()</code></td>
+      <td>值是 undefined</td>
+      <td><code>expect(scores[dimId]).toBeUndefined()</code></td>
+    </tr>
+    <tr>
+      <td><code>.toContain(item)</code></td>
+      <td>数组包含某元素</td>
+      <td><code>expect(names).toContain('手机A')</code></td>
+    </tr>
+  </table>
+</div>
+
+<!-- ═══════════════════════════════════════ -->
+<h2>九、边界情况：最容易被忽略的测试</h2>
+
+<p>写测试最值钱的部分往往是边界，而不是正常流程：</p>
+
+<div class="code-block"><span class="cm">// ✅ 边界测试例子（来自本项目实际测试）</span>
+
+<span class="cm">// 边界 1: 无数据时不应崩溃</span>
+<span class="fn">it</span>(<span class="str">'无维度或无选项时返回空数组'</span>, () => {
+  <span class="kw">const</span> d = store.<span class="fn">addDecision</span>(<span class="str">'空决策'</span>)
+  <span class="fn">expect</span>(store.<span class="fn">getWeightedScores</span>(d.id)).<span class="fn">toEqual</span>([])  <span class="cm">// 不应该抛错</span>
+})
+
+<span class="cm">// 边界 2: 权重为 0 时得分为 0</span>
+<span class="fn">it</span>(<span class="str">'总权重为 0 时得分为 0'</span>, () => {
+  store.<span class="fn">addDimension</span>(d.id, { name: <span class="str">'无用'</span>, weight: <span class="num">0</span> })       <span class="cm">// 权重0！</span>
+  store.<span class="fn">addOption</span>(d.id, <span class="str">'A'</span>)
+  <span class="kw">const</span> scores = store.<span class="fn">getWeightedScores</span>(d.id)
+  <span class="fn">expect</span>(scores[<span class="num">0</span>].score).<span class="fn">toBe</span>(<span class="num">0</span>)  <span class="cm">// 不能 NaN 或抛错</span>
+})
+
+<span class="cm">// 边界 3: 旧数据兼容（没有 sortOrder 字段）</span>
+<span class="fn">it</span>(<span class="str">'缺少 sortOrder 的旧数据排到末尾'</span>, () => {
+  store.<span class="fn">addRule</span>(<span class="fn">makeRule</span>({ name: <span class="str">'新规则'</span> }))
+  store.pointRules.<span class="fn">push</span>({                          <span class="cm">// 模拟旧数据</span>
+    id: <span class="str">'old-1'</span>, name: <span class="str">'旧规则'</span>, points: <span class="num">1</span>,
+    unitType: <span class="str">'per_task'</span>, category: <span class="str">''</span>, enabled: <span class="kw">true</span>,
+    createdAt: <span class="str">'2024-01-01'</span>,     <span class="cm">// ← 没有 sortOrder！</span>
+  })
+  <span class="kw">const</span> names = store.sortedRules.<span class="fn">map</span>(r => r.name)
+  <span class="fn">expect</span>(names[names.length - <span class="num">1</span>]).<span class="fn">toBe</span>(<span class="str">'旧规则'</span>)  <span class="cm">// 旧数据应该在末尾</span>
+})</div>
+
+<table class="info-table" style="margin-top:12px;">
+  <tr><th>边界类型</th><th>要测什么</th></tr>
+  <tr><td>空状态</td><td>空数组、空字符串、null、undefined → 不抛错</td></tr>
+  <tr><td>极值</td><td>权重为 0、次数为 0、分数上限为 1</td></tr>
+  <tr><td>兼容性</td><td>旧版本数据缺少新字段 → 有合理降级行为</td></tr>
+  <tr><td>浮点精度</td><td>0.1 + 0.2 ≠ 0.3 → 确认舍入逻辑正确</td></tr>
+</table>
+
+<!-- ═══════════════════════════════════════ -->
+<h2>十、本项目的测试覆盖全景</h2>
+
+<div class="card">
+  <table class="info-table">
+    <tr><th>文件</th><th>测试数</th><th>测试了什么</th></tr>
+    <tr>
+      <td><code>points.test.js</code></td>
+      <td><strong>20 项</strong></td>
+      <td style="font-size:12px;">
+        addRule/updateRule/deleteRule, reorderRules, sortedRules (含旧数据兼容),
+        addRecord (per_task + per_time), 浮点舍入 (0.666→0.7),
+        周末自动 1.5x, 手动特殊日覆盖周末,
+        getDatePoints, getMonthData, updateRecord 重算积分
+      </td>
+    </tr>
+    <tr>
+      <td><code>decisions.test.js</code></td>
+      <td><strong>11 项</strong></td>
+      <td style="font-size:12px;">
+        决策 CRUD, 维度增删改+重排+删除时清理 scores,
+        选项增删改+重排, 加权总分计算 (与需求文档公式核对),
+        空维度/空选项边界, 权重为 0 边界
+      </td>
+    </tr>
+    <tr>
+      <td><code>common.test.js</code></td>
+      <td><strong>4 项</strong></td>
+      <td style="font-size:12px;">
+        getTagType 分类映射 (含空值/未知),
+        generateId 唯一性 (100 次不重复)
+      </td>
+    </tr>
+  </table>
+</div>
+
+<!-- ═══════════════════════════════════════ -->
+<br>
+<p style="text-align:center;color:var(--c-muted);font-size:13px;margin:48px 0 24px;">
+  Utility Toolbox — Vitest 单元测试教学文档 &nbsp;|&nbsp; 35 tests &nbsp;|&nbsp; 3 files &nbsp;|&nbsp; ~900ms
+</p>
+
+
+<!-- ═══════════════════════════════════════ -->
+<!-- JavaScript: 交互式测试运行器模拟            -->
+<!-- ═══════════════════════════════════════ -->
+<script>
+const log = document.getElementById('testOutput')
+const statusEl = document.getElementById('testStatus')
+
+function clearLog() {
+  log.innerHTML = ''
+}
+
+function writeLine(html) {
+  const div = document.createElement('div')
+  div.innerHTML = html
+  log.appendChild(div)
+  log.scrollTop = log.scrollHeight
+}
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)) }
+
+async function runAllTests() {
+  clearLog()
+  statusEl.textContent = '运行中...'
+
+  writeLine('<span class="dim"> RUN  vitest v4.x</span>')
+  await sleep(300)
+
+  // Suite 1: common.test.js
+  writeLine('')
+  writeLine('<span class="suite"> ✓ src/utils/common.test.js</span> <span class="dim">(4 tests) 12ms</span>')
+  await sleep(200)
+  writeLine('   <span class="pass">✓ 返回正确的标签类型</span> <span class="dim">5ms</span>')
+  await sleep(100)
+  writeLine('   <span class="pass">✓ 未知分类返回 info</span> <span class="dim">3ms</span>')
+  await sleep(100)
+  writeLine('   <span class="pass">✓ 生成非空字符串</span> <span class="dim">2ms</span>')
+  await sleep(100)
+  writeLine('   <span class="pass">✓ 连续生成不重复</span> <span class="dim">2ms</span>')
+
+  // Suite 2: points.test.js
+  await sleep(300)
+  writeLine('')
+  writeLine('<span class="suite"> ✓ src/stores/points.test.js</span> <span class="dim">(20 tests) 25ms</span>')
+  await sleep(200)
+  const pointsTests = [
+    '添加规则并自动分配 id 和 sortOrder',
+    'sortOrder 按添加顺序递增',
+    '更新规则字段',
+    '删除规则',
+    '重排规则并更新 sortOrder',
+    '按 sortOrder 排序',
+    '缺少 sortOrder 的旧数据排到末尾',
+    'per_task 模式：积分 × 次数 × 倍率',
+    'per_time 模式：积分 × (分钟/单位) × 倍率',
+    '浮点结果舍入到 1 位小数',
+    '周末自动应用 1.5x',
+    '手动特殊日覆盖周末倍率',
+    '计算某天总积分',
+    '无记录时返回 0',
+    '返回月度汇总数据',
+    '修改记录后重新计算积分',
+  ]
+  for (const t of pointsTests) {
+    await sleep(60)
+    writeLine(`   <span class="pass">✓ ${t}</span>`)
+  }
+
+  // Suite 3: decisions.test.js
+  await sleep(300)
+  writeLine('')
+  writeLine('<span class="suite"> ✓ src/stores/decisions.test.js</span> <span class="dim">(11 tests) 8ms</span>')
+  await sleep(200)
+  const decisionTests = [
+    '创建决策',
+    '更新决策',
+    '删除决策',
+    '添加维度',
+    '添加维度时为已有选项设置默认评分 0',
+    '更新维度',
+    '删除维度时清理选项中的对应评分',
+    '添加选项',
+    '更新选项名称',
+    '正确计算加权总分',
+    '无维度或无选项时返回空数组',
+    '总权重为 0 时得分为 0',
+  ]
+  for (const t of decisionTests) {
+    await sleep(60)
+    writeLine(`   <span class="pass">✓ ${t}</span>`)
+  }
+
+  // Summary
+  await sleep(400)
+  writeLine('')
+  writeLine('<span class="summary"> Test Files  3 passed (3)</span>')
+  writeLine('<span class="summary">      Tests  35 passed (35)</span>')
+  writeLine('<span class="summary">   Start at  ' + new Date().toLocaleTimeString() + '</span>')
+  writeLine('<span class="summary">   Duration  874ms</span>')
+
+  statusEl.textContent = '✅ 35/35 通过'
+}
+
+async function runOneTest() {
+  clearLog()
+  statusEl.textContent = '运行中...'
+
+  writeLine('<span class="dim"> RUN  vitest v4.x</span>')
+  await sleep(400)
+  writeLine('')
+  writeLine('<span class="suite"> ❯ src/utils/common.test.js</span> <span class="dim">(4 tests | 1 failed)</span>')
+  await sleep(300)
+  writeLine('   <span class="pass">✓ 未知分类返回 info</span>')
+  writeLine('   <span class="pass">✓ 生成非空字符串</span>')
+  writeLine('   <span class="pass">✓ 连续生成不重复</span>')
+  writeLine('   <span class="fail">× 返回正确的标签类型</span> <span class="dim">13ms</span>')
+  await sleep(600)
+  writeLine('')
+  writeLine('<span style="color:#f38ba8;font-weight:bold;">⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯</span>')
+  writeLine('')
+  writeLine('<span class="fail"> FAIL  src/utils/common.test.js > getTagType > 返回正确的标签类型</span>')
+  writeLine('<span class="fail"> AssertionError: expected \'info\' to be \'\'</span>')
+  writeLine('')
+  writeLine('  <span class="dim">- Expected</span>')
+  writeLine('  <span class="pass">+ Received</span>')
+  writeLine('')
+  writeLine('  <span class="pass">+ info</span>')
+  writeLine('')
+  writeLine('  <span class="dim">src/utils/common.test.js:10:30</span>')
+  await sleep(200)
+  writeLine('       <span class="dim">8|  expect(getTagType(\'运动\')).toBe(\'success\')</span>')
+  writeLine('       <span class="dim">9|  expect(getTagType(\'健康\')).toBe(\'danger\')</span>')
+  writeLine('  <span class="fail">→ 10|  expect(getTagType(\'工作\')).toBe(\'\')</span>')
+  writeLine('       <span class="dim">11| })</span>')
+  await sleep(600)
+  writeLine('')
+  writeLine('<span class="summary"> Test Files  1 failed | 2 passed (3)</span>')
+  writeLine('<span class="summary">      Tests  1 failed | 34 passed (35)</span>')
+
+  statusEl.textContent = '❌ 1/35 失败'
+}
+
+// Accordion behavior
+document.querySelectorAll('.accordion-header').forEach(header => {
+  header.addEventListener('click', () => {
+    const body = header.nextElementSibling
+    const arrow = header.querySelector('.arrow')
+    body.classList.toggle('open')
+    arrow.classList.toggle('open')
+  })
+})
+// Open first accordion by default
+document.querySelector('.accordion-body')?.classList.add('open')
+document.querySelector('.accordion-header .arrow')?.classList.add('open')
+</script>
+
+</body>
+</html>
