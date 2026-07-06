@@ -1,32 +1,30 @@
 <template>
-  <div id="app-container">
-    <el-menu
-      :default-active="route.path"
-      mode="horizontal"
-      router
-      class="app-header"
-    >
-      <el-menu-item index="/points">
-        <el-icon><Coin /></el-icon>
-        <span>积分激励系统</span>
-      </el-menu-item>
-      <el-menu-item index="/decision">
-        <el-icon><Select /></el-icon>
-        <span>决策计算器</span>
-      </el-menu-item>
-      <el-menu-item index="/data" style="margin-left: auto">
-        <el-icon><DataAnalysis /></el-icon>
-        <span>数据管理</span>
-      </el-menu-item>
-    </el-menu>
-    <div class="app-content">
-      <router-view />
+  <el-config-provider :locale="zhCn">
+    <div id="app-container">
+      <el-menu :default-active="route.path" mode="horizontal" router class="app-header">
+        <el-menu-item index="/points">
+          <el-icon><Coin /></el-icon>
+          <span>积分激励系统</span>
+        </el-menu-item>
+        <el-menu-item index="/decision">
+          <el-icon><Select /></el-icon>
+          <span>决策计算器</span>
+        </el-menu-item>
+        <el-menu-item index="/data" style="margin-left: auto">
+          <el-icon><DataAnalysis /></el-icon>
+          <span>数据管理</span>
+        </el-menu-item>
+      </el-menu>
+      <div class="app-content">
+        <router-view />
+      </div>
     </div>
-  </div>
+  </el-config-provider>
 </template>
 
 <script setup>
 import { useRoute } from 'vue-router'
+import zhCn from 'element-plus/es/locale/lang/zh-cn'
 
 const route = useRoute()
 </script>
