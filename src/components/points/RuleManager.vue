@@ -24,7 +24,14 @@
         @selection-change="onSelectionChange"
       >
         <el-table-column type="selection" width="50" />
-        <el-table-column prop="name" label="规则名称" min-width="120" />
+        <el-table-column label="规则名称" min-width="160">
+          <template #default="{ row }">
+            <div>{{ row.name }}</div>
+            <div v-if="row.aliases?.length" style="font-size: 12px; color: var(--el-text-color-secondary);">
+              别名：{{ row.aliases.join('、') }}
+            </div>
+          </template>
+        </el-table-column>
         <el-table-column label="积分值" width="80">
           <template #default="{ row }">
             <span class="points-positive">{{ row.points }}</span>
@@ -78,6 +85,9 @@
       <el-form :model="form" label-width="90px">
         <el-form-item label="规则名称" required>
           <el-input v-model="form.name" placeholder="如：整理房间" />
+        </el-form-item>
+        <el-form-item label="手写别名">
+          <el-input v-model="form.aliases" placeholder="手写时可能的其它叫法，用、或逗号分隔，如：洗碗、洗洗" />
         </el-form-item>
         <el-form-item label="积分值" required>
           <el-input-number v-model="form.points" :min="0.1" :step="0.5" :precision="1" />
@@ -192,6 +202,7 @@ const defaultForm = () => ({
   unitType: 'per_task',
   unitMinutes: 15,
   category: '',
+  aliases: '',
 })
 
 const form = reactive(defaultForm())
@@ -212,6 +223,7 @@ function openEdit(rule) {
     unitType: rule.unitType,
     unitMinutes: rule.unitMinutes || 15,
     category: rule.category || '',
+    aliases: (rule.aliases || []).join('、'),
   })
   dialogVisible.value = true
 }
@@ -221,11 +233,12 @@ function handleSave() {
     ElMessage.warning('请输入规则名称')
     return
   }
+  const payload = { ...form, aliases: form.aliases.split(/[,，、\s]+/).filter(Boolean) }
   if (isEdit.value) {
-    pointsStore.updateRule(editId.value, { ...form })
+    pointsStore.updateRule(editId.value, payload)
     ElMessage.success('规则已更新')
   } else {
-    pointsStore.addRule({ ...form })
+    pointsStore.addRule(payload)
     ElMessage.success('规则已添加')
   }
   dialogVisible.value = false

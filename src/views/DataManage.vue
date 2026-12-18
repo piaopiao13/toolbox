@@ -8,13 +8,12 @@
       </template>
 
       <el-collapse style="margin-bottom: 16px;">
-        <el-collapse-item title="如何配置（首次使用必读）" name="guide">
+        <el-collapse-item title="使用说明（首次使用必读）" name="guide">
           <ol class="guide-list">
-            <li>注册并登录 <a href="https://supabase.com" target="_blank" rel="noopener">Supabase</a>，新建一个项目。</li>
-            <li>在控制台左侧 <b>SQL Editor</b> 中执行下方脚本（创建数据表与权限）。</li>
-            <li>打开 <b>Project Settings → API</b>，复制 <b>Project URL</b> 和 <b>anon public key</b>，填入下方并保存。</li>
+            <li>同步服务器已<b>内置默认配置</b>，换设备 / 换浏览器无需再填 URL 与 key，直接登录即可。</li>
             <li>填写邮箱与密码，点击「注册」创建账号（或「登录」已有账号）。</li>
             <li>各设备登录同一账号即可同步；打开「自动同步」可在修改后自动上传、并实时拉取他端变更。</li>
+            <li>仅当云端数据表尚未初始化时，才需在 Supabase 控制台 <b>SQL Editor</b>（角色保持 postgres）执行下方脚本。</li>
           </ol>
           <div style="display: flex; align-items: center; gap: 8px; margin: 8px 0 4px;">
             <b>SQL 初始化脚本</b>

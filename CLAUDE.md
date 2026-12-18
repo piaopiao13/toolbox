@@ -58,6 +58,8 @@ src/
     ├── common.test.js          # Shared utils tests (4 tests)
     ├── chart.js                # Chart.js unified registration entry point
     ├── export.js               # JSON backup download/reader + CSV decision export
+    ├── handwrite.js            # Notability 手写文本解析：规则名 + 数量/时长 + 日期行（零成本规则解析）
+    ├── handwrite.test.js       # Handwrite parser unit tests (13 tests)
     ├── supabase.js             # Supabase client singleton (lazy-loaded) + auth/data/realtime wrappers
     ├── sync.js                 # Pure sync helpers: buildPayload / extractPayload / resolveSync
     └── sync.test.js            # Sync helpers unit tests (9 tests)
@@ -69,7 +71,7 @@ src/
 
 - **Hash routing** (`createWebHashHistory`) — required for GitHub Pages since there's no server-side URL rewriting.
 - **Data lives in localStorage** via Pinia persist plugin. Optional multi-device sync via Supabase (below); JSON export/import remains the offline backup path.
-- **Multi-device sync (Supabase)** — full-state snapshot with last-write-wins conflict resolution (`resolveSync` in `utils/sync.js`). Config/auth/sync state persists under the `toolbox_sync` key. Realtime pull + 3s-debounced auto-push are opt-in via the `autoSync` switch. `@supabase/supabase-js` is dynamically imported so it stays out of the main bundle.
+- **Multi-device sync (Supabase)** — full-state snapshot with last-write-wins conflict resolution (`resolveSync` in `utils/sync.js`). Config/auth/sync state persists under the `toolbox_sync` key. Realtime pull + 3s-debounced auto-push are opt-in via the `autoSync` switch. `@supabase/supabase-js` is dynamically imported so it stays out of the main bundle. Default Supabase URL + publishable key are built into `stores/sync.js` as fallbacks (still overridable via the DataManage config form; the publishable key is public — security comes from RLS). First-use guide: `docs/多端同步使用说明.md`.
 - **Element Plus auto-import** — components auto-registered; JS API components (Message, MessageBox) CSS imported manually in `main.js`.
 - **Icons registered globally** — `@element-plus/icons-vue` all imported in `main.js` so they work in el-menu items without per-component imports.
 - **Shared utilities** — `getTagType` and `generateId` live in `src/utils/common.js`; never duplicate them in components or stores.
@@ -78,6 +80,7 @@ src/
 ## Data Model Notes
 
 - `PointsRule.sortOrder` — numeric field for rule display order. New rules auto-increment; `reorderRules()` reassigns. Old data without this field falls back to end-of-list (via `?? Infinity`).
+- `PointsRule.aliases` — `string[]` of handwritten variants, used only for handwrite-import matching (`parseHandwriteText` in `handwrite.js` matches rule name or any alias, longest token wins). Old rules without this field fall back to `[]` via `(rule.aliases || [])`.
 - `Option.details` — `Record<dimensionId, string>` for per-dimension text notes (e.g., actual price). Old data without this field is handled via `opt.details || {}` guards throughout.
 - Import/export JSON has a `version` field (currently `1`). On import, version is validated — mismatched versions are rejected to prevent data corruption.
 - Decision CSV export (`exportDecisionToCSV` in `export.js`) — each dimension expands to 3 columns (weight, detail, score). Weights are repeated per row for Excel formula convenience. Output uses UTF-8 BOM for correct CJK display in Excel.

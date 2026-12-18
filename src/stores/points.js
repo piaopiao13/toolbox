@@ -27,6 +27,7 @@ export const usePointsStore = defineStore('points', () => {
       enabled: true,
       sortOrder: pointRules.value.length,
       createdAt: new Date().toISOString(),
+      aliases: [],
       ...rule,
     })
   }

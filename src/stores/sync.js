@@ -18,8 +18,10 @@ export const useSyncStore = defineStore('sync', () => {
   const decisionsStore = useDecisionsStore()
 
   // ---- 配置与同步元数据（持久化）----
-  const supabaseUrl = ref('')
-  const supabaseAnonKey = ref('')
+  // 内置默认配置：publishable key 可公开（数据安全由 RLS 保证），换设备/浏览器无需再填。
+  // 用户仍可在「数据管理」页覆盖（重新配置）。
+  const supabaseUrl = ref('https://qmmrbjrunpbacqiaxbfg.supabase.co')
+  const supabaseAnonKey = ref('sb_publishable_FjBAlPLb8SQSzohRo6lyAw_HYeDrL9J')
   const autoSync = ref(false)
   const lastSyncAt = ref(0) // 上次成功同步时云端对应的更新时间（毫秒）
   const dirty = ref(false) // 本地是否有未同步的修改
