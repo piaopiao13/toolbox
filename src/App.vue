@@ -23,10 +23,17 @@
 </template>
 
 <script setup>
+import { onMounted } from 'vue'
 import { useRoute } from 'vue-router'
 import zhCn from 'element-plus/es/locale/lang/zh-cn'
+import { useSyncStore } from './stores/sync'
 
 const route = useRoute()
+const syncStore = useSyncStore()
+
+onMounted(() => {
+  syncStore.initEngine()
+})
 </script>
 
 <style scoped>
